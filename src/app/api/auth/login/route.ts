@@ -1,50 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { env } from "@/env";
-import { getAuthClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
-import { formatGrpcError } from "@/lib/grpc/errors";
+import { backendPost, finishLogin } from "@/lib/auth/backend";
 
+// Uses the REST endpoint because it can return a 2FA challenge; the gRPC Login RPC cannot.
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const client = getAuthClient();
-    const metadata = createMetadata();
+  const body = await req.json().catch(() => ({}));
 
-    const data = await promisifyUnary<
-      { identifier: string; password: string },
-      { token?: string; user?: unknown }
-    >(
-      client,
-      "Login",
-      {
-        identifier: body.identifier || "",
-        password: body.password || "",
-      },
-      metadata
+  const result = await backendPost("/v1/auth/login", {
+    identifier: body.identifier || "",
+    password: body.password || "",
+  });
+
+  if (!result) {
+    return NextResponse.json(
+      { error: "Authentication service is temporarily unavailable." },
+      { status: 503 },
     );
-
-    const token = data.token;
-    const user = data.user;
-
-    const res = NextResponse.json({
-      status: "success",
-      message: "Login successful",
-      user,
-    });
-
-    if (token) {
-      res.cookies.set("realm_auth_token", token, {
-        httpOnly: true,
-        secure: env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60, // 7 days
-      });
-    }
-
-    return res;
-  } catch (error: unknown) {
-    const { message, status } = formatGrpcError(error);
-    return NextResponse.json({ error: message }, { status });
   }
-}
 
+  if (result.status !== 200 || !result.data) {
+    return NextResponse.json(
+      { error: (result.data?.error as string) || "Invalid username/email or password." },
+      { status: result.status || 401 },
+    );
+  }
+
+  return finishLogin(result.data);
+}
