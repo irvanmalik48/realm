@@ -156,7 +156,14 @@ export function ProfileSettings({ searchQuery }: { searchQuery: string }) {
         refresh();
         window.history.replaceState({}, "", window.location.pathname);
       } else if (err) {
-        const errMsg = err.replace(/\+/g, " ");
+        // The backend sends short error codes; never render arbitrary query text
+        const linkErrors: Record<string, string> = {
+          already_linked: "That social account is already linked to another user.",
+          link_expired: "The link request expired. Please try again.",
+          link_failed: "Could not link the account. Please try again.",
+          oauth_failed: "Social sign-in failed. Please try again.",
+        };
+        const errMsg = linkErrors[err] || linkErrors.link_failed;
         setOauthError(errMsg);
         toast({
           variant: "destructive",
