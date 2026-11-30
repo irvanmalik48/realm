@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStorageClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
 import { formatGrpcError } from "@/lib/grpc/errors";
 
+// Uploads carry the whole file in one unary call, so allow longer than the default deadline.
+const UPLOAD_TIMEOUT_MS = 120_000;
+
 export async function POST(req: NextRequest) {
   try {
     const token =
@@ -91,7 +94,8 @@ export async function POST(req: NextRequest) {
         content_type: mimeType,
         data: buffer,
       },
-      metadata
+      metadata,
+      UPLOAD_TIMEOUT_MS
     );
 
     return NextResponse.json(
