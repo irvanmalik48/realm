@@ -49,9 +49,13 @@ export async function POST(req: NextRequest) {
         "X-Site": siteDomain,
       },
       body: JSON.stringify(payload),
+      // Bound how long a slow backend can hold this request and its socket.
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!forwardRes.ok) {
+      // Release the upstream connection; an unread body keeps the socket busy until GC.
+      await forwardRes.body?.cancel().catch(() => {});
       return NextResponse.json(
         { error: "Failed to forward analytics event" },
         { status: forwardRes.status },
