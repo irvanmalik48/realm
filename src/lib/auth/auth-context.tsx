@@ -24,7 +24,9 @@ export interface User {
 export interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (credentials: { identifier: string; password: string }) => Promise<{ success: boolean; error?: string }>;
+  login: (credentials: { identifier: string; password: string }) => Promise<{ success: boolean; twoFactorRequired?: boolean; error?: string }>;
+  /** Completes a sign-in that required a second factor (TOTP or recovery code). */
+  verify2FA: (code: string) => Promise<{ success: boolean; error?: string }>;
   register: (data: {
     email: string;
     username: string;
@@ -87,10 +89,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!res.ok) {
         return { success: false, error: data.error || "Login failed" };
       }
+      if (data.two_factor_required) {
+        // No session yet: the server holds the challenge in an HttpOnly cookie
+        return { success: true, twoFactorRequired: true };
+      }
       setUser(data.user);
       return { success: true };
     } catch {
       return { success: false, error: "Network error during login" };
+    }
+  }, []);
+
+  const verify2FA = useCallback(async (code: string) => {
+    try {
+      const res = await fetch("/api/auth/2fa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: data.error || "Verification failed" };
+      }
+      setUser(data.user || null);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error during verification" };
     }
   }, []);
 
@@ -256,6 +280,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       isLoading,
       login,
+      verify2FA,
       register,
       logout,
       updateProfile,
@@ -268,6 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       isLoading,
       login,
+      verify2FA,
       register,
       logout,
       updateProfile,
