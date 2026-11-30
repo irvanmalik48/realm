@@ -19,9 +19,23 @@ const OAUTH_PROVIDERS = [
   { name: "GitHub", href: "/api/auth/github", Icon: GithubLogo },
 ];
 
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  oauth_failed: "Social sign-in failed. Please try again.",
+  oauth_state: "Your sign-in session expired. Please try again.",
+  email_conflict:
+    "An account with this email already exists. Sign in with your password, then link this provider from Settings.",
+  email_unverified: "Your social account email is not verified.",
+  account_deactivated:
+    "Your account has been deactivated. Please contact an administrator.",
+  service_unavailable:
+    "The authentication service is temporarily unavailable. Please try again.",
+};
+
 export default function LoginPage() {
   const router = useRouter();
-  const { login, user } = useAuth();
+  const { login, verify2FA, user } = useAuth();
+  const [twoFactorStep, setTwoFactorStep] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -36,6 +50,42 @@ export default function LoginPage() {
       router.push("/settings");
     }
   }, [user, router]);
+
+  // OAuth sign-ins land here with ?step=2fa (challenge stored server-side) or ?error=<code>
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const timer = setTimeout(() => {
+      if (params.get("step") === "2fa") {
+        setTwoFactorStep(true);
+      }
+      const code = params.get("error");
+      if (code) {
+        setError(OAUTH_ERROR_MESSAGES[code] || OAUTH_ERROR_MESSAGES.oauth_failed);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleVerify = async (e: React.SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    setIsLoading(true);
+    try {
+      const res = await verify2FA(twoFactorCode);
+      if (!res.success) {
+        setError(res.error || "Invalid verification code.");
+        return;
+      }
+      toast({
+        variant: "success",
+        title: "Welcome back!",
+        description: "Signed in successfully.",
+      });
+      router.push("/");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -52,6 +102,9 @@ export default function LoginPage() {
           title: "Sign in failed",
           description: err,
         });
+      } else if (res.twoFactorRequired) {
+        setTwoFactorStep(true);
+        setPassword("");
       } else {
         toast({
           variant: "success",
@@ -112,6 +165,64 @@ export default function LoginPage() {
                 )}
               </AnimatePresence>
 
+              {twoFactorStep ? (
+                <form onSubmit={handleVerify} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="twoFactorCode"
+                      className="block text-xs font-medium text-foreground/80"
+                    >
+                      Authentication or recovery code
+                    </label>
+                    <Input
+                      id="twoFactorCode"
+                      name="twoFactorCode"
+                      type="text"
+                      inputMode="text"
+                      autoComplete="one-time-code"
+                      required
+                      autoFocus
+                      value={twoFactorCode}
+                      onChange={(e) => setTwoFactorCode(e.target.value)}
+                      placeholder="123456 or ABCD-EFGH"
+                      className="text-xs tracking-widest"
+                    />
+                    <p className="text-2xs text-muted-foreground">
+                      Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+                    </p>
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={isLoading || !twoFactorCode.trim()}
+                    className="w-full mt-2 cursor-pointer"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" />
+                        <span>Verifying...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="size-4" />
+                        <span>Verify</span>
+                        <ArrowRight className="size-4 ml-auto" />
+                      </>
+                    )}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTwoFactorStep(false);
+                      setTwoFactorCode("");
+                      setError(null);
+                    }}
+                    className="w-full text-center text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    Use a different account
+                  </button>
+                </form>
+              ) : (
+              <>
               {/* Social OIDC Logins */}
               <div className="grid grid-cols-2 gap-3 mb-6">
                 {OAUTH_PROVIDERS.map((provider) => (
@@ -223,6 +334,8 @@ export default function LoginPage() {
                   )}
                 </Button>
               </form>
+              </>
+              )}
 
               {/* Footer / Switch to Register */}
               <div className="mt-6 pt-5 border-t border-border text-center text-xs text-muted-foreground">
