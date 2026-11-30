@@ -64,6 +64,7 @@ export function EditProfileDialog({
 
     const candidate = username.trim().toLowerCase();
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       if (!candidate) {
         setUsernameStatus("idle");
@@ -94,7 +95,8 @@ export function EditProfileDialog({
 
       try {
         const res = await fetch(
-          `/api/auth/check?username=${encodeURIComponent(candidate)}`
+          `/api/auth/check?username=${encodeURIComponent(candidate)}`,
+          { signal: controller.signal }
         );
         if (!res.ok) {
           setUsernameStatus("idle");
@@ -110,12 +112,16 @@ export function EditProfileDialog({
           setUsernameMessage("Username is available!");
         }
       } catch {
+        if (controller.signal.aborted) return;
         setUsernameStatus("idle");
         setUsernameMessage("");
       }
     }, 350);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [username, isOpen, user]);
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
