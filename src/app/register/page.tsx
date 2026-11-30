@@ -69,6 +69,7 @@ export default function RegisterPage() {
   useEffect(() => {
     const trimmed = username.trim().toLowerCase();
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       if (!trimmed) {
         setUsernameStatus("idle");
@@ -92,7 +93,9 @@ export default function RegisterPage() {
       setUsernameMessage("");
 
       try {
-        const res = await fetch(`/api/auth/check?username=${encodeURIComponent(trimmed)}`);
+        const res = await fetch(`/api/auth/check?username=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) {
           setUsernameStatus("idle");
           return;
@@ -109,11 +112,15 @@ export default function RegisterPage() {
           setUsernameStatus("idle");
         }
       } catch {
+        if (controller.signal.aborted) return;
         setUsernameStatus("idle");
       }
     }, 400);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [username]);
 
   // Debounced email check
@@ -121,6 +128,7 @@ export default function RegisterPage() {
   useEffect(() => {
     const trimmed = email.trim().toLowerCase();
 
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       if (!trimmed) {
         setEmailStatus("idle");
@@ -139,7 +147,9 @@ export default function RegisterPage() {
       setEmailMessage("");
 
       try {
-        const res = await fetch(`/api/auth/check?email=${encodeURIComponent(trimmed)}`);
+        const res = await fetch(`/api/auth/check?email=${encodeURIComponent(trimmed)}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) {
           setEmailStatus("idle");
           return;
@@ -156,11 +166,15 @@ export default function RegisterPage() {
           setEmailStatus("idle");
         }
       } catch {
+        if (controller.signal.aborted) return;
         setEmailStatus("idle");
       }
     }, 400);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [email]);
 
   // Calculate password strength score (0-4)
