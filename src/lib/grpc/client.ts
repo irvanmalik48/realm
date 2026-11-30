@@ -156,19 +156,24 @@ export function createMetadata(options?: {
   return metadata;
 }
 
+// Every unary call gets a deadline so a hung backend cannot pile up pending requests.
+const DEFAULT_GRPC_TIMEOUT_MS = 15_000;
+
 export function promisifyUnary<TReq, TRes>(
   client: DynamicGrpcClient,
   methodName: string,
   request: TReq,
-  metadata: grpc.Metadata = new grpc.Metadata()
+  metadata: grpc.Metadata = new grpc.Metadata(),
+  timeoutMs: number = DEFAULT_GRPC_TIMEOUT_MS,
 ): Promise<TRes> {
   return new Promise((resolve, reject) => {
     const fn = client[methodName] as (
       req: TReq,
       meta: grpc.Metadata,
+      options: grpc.CallOptions,
       cb: (err: grpc.ServiceError | null, response: TRes) => void
     ) => void;
-    fn.call(client, request, metadata, (err: grpc.ServiceError | null, response: TRes) => {
+    fn.call(client, request, metadata, { deadline: Date.now() + timeoutMs }, (err: grpc.ServiceError | null, response: TRes) => {
       if (err) {
         return reject(err);
       }
