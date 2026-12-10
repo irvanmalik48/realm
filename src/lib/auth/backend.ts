@@ -3,9 +3,7 @@ import { env } from "@/env";
 
 export const SESSION_COOKIE = "realm_auth_token";
 export const OAUTH_NONCE_COOKIE = "realm_oauth_nonce";
-export const PENDING_2FA_COOKIE = "realm_2fa_pending";
 
-const SESSION_MAX_AGE = 7 * 24 * 60 * 60;
 const SHORT_LIVED_MAX_AGE = 5 * 60;
 
 /** realm-api base URL for server-to-server calls. */
@@ -38,10 +36,6 @@ function cookieOptions(maxAge: number) {
     path: "/",
     maxAge,
   };
-}
-
-export function setSessionCookie(res: NextResponse, token: string): void {
-  res.cookies.set(SESSION_COOKIE, token, cookieOptions(SESSION_MAX_AGE));
 }
 
 export function clearCookie(res: NextResponse, name: string): void {
@@ -82,46 +76,3 @@ export async function backendPost(
   }
 }
 
-/** Revokes a session server-side; failures are ignored because the cookie is cleared anyway. */
-export async function revokeSession(token: string): Promise<void> {
-  await backendPost("/v1/auth/logout", undefined, token);
-}
-
-/**
- * Turns a backend login response into a browser response: a session cookie on success,
- * or a pending-2FA cookie (never exposed to JS) when a second factor is required.
- */
-export function finishLogin(
-  data: Record<string, unknown>,
-  successStatus = 200,
-): NextResponse {
-  if (data.two_factor_required && typeof data.temp_token === "string") {
-    const res = NextResponse.json({
-      status: "2fa_required",
-      two_factor_required: true,
-    });
-    setShortLivedCookie(res, PENDING_2FA_COOKIE, data.temp_token);
-    return res;
-  }
-
-  if (typeof data.token !== "string" || !data.token) {
-    return NextResponse.json({ error: "Authentication failed" }, { status: 401 });
-  }
-
-  const res = NextResponse.json(
-    { status: "success", message: data.message, user: data.user },
-    { status: successStatus },
-  );
-  setSessionCookie(res, data.token);
-  clearCookie(res, PENDING_2FA_COOKIE);
-  return res;
-}
-
-/** Only allow same-origin relative paths as redirect targets. */
-export function safeRedirectPath(raw: string | null | undefined): string {
-  if (!raw) return "/";
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) {
-    return "/";
-  }
-  return raw;
-}
