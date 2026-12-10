@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { env } from "@/env";
 import { getAuthClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
 import { formatGrpcError } from "@/lib/grpc/errors";
 
@@ -31,29 +30,16 @@ export async function POST(req: NextRequest) {
       metadata
     );
 
-    const token = data.token;
-    const user = data.user;
-
-    const res = NextResponse.json(
+    // The account is created here, but the session comes from signing in at Realm Accounts,
+    // so the legacy token realm-api returns is not kept.
+    return NextResponse.json(
       {
         status: "success",
         message: "Registration successful",
-        user,
+        user: data.user,
       },
       { status: 201 }
     );
-
-    if (token) {
-      res.cookies.set("realm_auth_token", token, {
-        httpOnly: true,
-        secure: env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 7 * 24 * 60 * 60, // 7 days
-      });
-    }
-
-    return res;
   } catch (error: unknown) {
     const { message, status } = formatGrpcError(error);
     return NextResponse.json({ error: message }, { status });
