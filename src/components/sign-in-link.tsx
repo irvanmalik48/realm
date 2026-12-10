@@ -1,26 +1,31 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { AnchorHTMLAttributes, Ref } from "react";
 
-/** Where to send a visitor to sign in, returning them to `path` afterwards. */
-function signInHref(path?: string | null): string {
-  return path && path !== "/"
-    ? `/auth/sign-in?returnTo=${encodeURIComponent(path)}`
-    : "/auth/sign-in";
-}
-
 /**
- * A link that goes straight to Realm Accounts. It is a plain anchor, not a Next.js Link:
- * /auth/sign-in is a route handler that leaves the site, so client-side navigation or
- * prefetching would only stop at an intermediate page.
+ * A sign-in link. It opens /login, which shows a "taking you to Realm Accounts" screen
+ * right away and then leaves for Realm Accounts, returning here afterwards.
  */
 export function SignInLink({
   ref,
   ...props
-}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   ref?: Ref<HTMLAnchorElement>;
 }) {
   const pathname = usePathname();
-  return <a ref={ref} {...props} href={signInHref(pathname)} />;
+  const href =
+    pathname && pathname !== "/" && pathname !== "/login"
+      ? `/login?from=${encodeURIComponent(pathname)}`
+      : "/login";
+  return (
+    <Link
+      ref={ref}
+      {...props}
+      href={href}
+      prefetch={false}
+      transitionTypes={["nav-forward"]}
+    />
+  );
 }
