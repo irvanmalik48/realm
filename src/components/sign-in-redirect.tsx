@@ -1,27 +1,45 @@
 "use client";
 
 import { ArrowRight, KeyRound, Loader2, Newspaper } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+const DELAY_MS = 700;
 
 /**
  * "Taking you to Realm Accounts" screen shown on /login. It forwards on its own after a
  * moment; the link is there for anyone whose browser blocks scripts.
  */
 export function SignInRedirect({ href }: { href: string }) {
+  const [started, setStarted] = useState(false);
   useEffect(() => {
-    const timer = window.setTimeout(() => window.location.replace(href), 700);
-    return () => window.clearTimeout(timer);
+    const frame = window.requestAnimationFrame(() => setStarted(true));
+    const timer = window.setTimeout(
+      () => window.location.replace(href),
+      DELAY_MS,
+    );
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
   }, [href]);
 
   return (
-    <section className="relative isolate flex min-h-[80dvh] w-full items-center justify-center overflow-hidden px-6 py-20">
+    <section style={{ minHeight: "80dvh" }}
+      className="relative isolate flex w-full items-center justify-center overflow-hidden px-6 py-20">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-radial-[at_top] from-primary/10 via-transparent to-transparent"
+        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-primary/10 via-transparent to-transparent"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(currentColor_1px,transparent_1px)] [background-size:18px_18px] opacity-[0.06] [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          backgroundImage: "radial-gradient(currentColor 1px, transparent 1px)",
+          backgroundSize: "18px 18px",
+          opacity: 0.06,
+          maskImage:
+            "radial-gradient(ellipse at center, black 35%, transparent 75%)",
+        }}
       />
 
       <div className="flex w-full max-w-sm flex-col items-center gap-8 text-center animate-in fade-in zoom-in-95 duration-500">
@@ -31,8 +49,14 @@ export function SignInRedirect({ href }: { href: string }) {
           </span>
           <span className="flex items-center gap-1 text-muted-foreground">
             <span className="size-1 animate-pulse rounded-full bg-current" />
-            <span className="size-1 animate-pulse rounded-full bg-current [animation-delay:150ms]" />
-            <span className="size-1 animate-pulse rounded-full bg-current [animation-delay:300ms]" />
+            <span
+              className="size-1 animate-pulse rounded-full bg-current"
+              style={{ animationDelay: "150ms" }}
+            />
+            <span
+              className="size-1 animate-pulse rounded-full bg-current"
+              style={{ animationDelay: "300ms" }}
+            />
           </span>
           <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
             <KeyRound className="size-6" aria-hidden />
@@ -47,6 +71,17 @@ export function SignInRedirect({ href }: { href: string }) {
             Taking you to Realm Accounts. Sign in once there and you can comment
             and react here, and use every other Realm app.
           </p>
+        </div>
+
+        <div className="h-1 w-48 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-primary ease-out"
+            style={{
+              width: started ? "100%" : "0%",
+              transitionProperty: "width",
+              transitionDuration: `${DELAY_MS}ms`,
+            }}
+          />
         </div>
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
