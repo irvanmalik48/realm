@@ -232,9 +232,12 @@ export default function RegisterPage() {
         toast({
           variant: "success",
           title: "Account created!",
-          description: "Welcome to Realm.",
+          description: "Sign in once with your new password to continue.",
         });
-        router.push("/");
+        // Accounts are shared across Realm apps, so the first sign-in happens at Realm
+        // Accounts. /auth/sign-in is a route handler that leaves the site, hence a full load.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/auth/sign-in");
       }
       setIsLoading(false);
     } catch {
