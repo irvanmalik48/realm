@@ -570,14 +570,12 @@ export default function RegisterPage() {
               {/* Footer / Switch to Login */}
               <div className="mt-6 pt-5 border-t border-border text-center text-xs text-muted-foreground">
                 Already have an account?{" "}
-                <Link
-                  href="/login"
-                  prefetch={true}
-                  transitionTypes={["nav-back"]}
+                <a
+                  href="/auth/sign-in"
                   className="font-medium text-foreground hover:underline transition-colors"
                 >
                   Sign in
-                </Link>
+                </a>
               </div>
             </div>
           </div>
