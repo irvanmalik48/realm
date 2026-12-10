@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import { SignInLink } from "@/components/sign-in-link";
 import { motion, AnimatePresence } from "motion/react";
 import {
   ThumbsUp,
@@ -12,7 +13,6 @@ import {
   type LucideIcon,
   LogIn,
 } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "@/hooks/use-toast";
@@ -294,13 +294,10 @@ export function BlogReactions({ slug }: { slug: string }) {
 
       {!user && (
         <div className="pt-2">
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium"
-          >
+          <SignInLink className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium">
             <LogIn className="size-3.5" />
             <span>Sign in to react</span>
-          </Link>
+          </SignInLink>
         </div>
       )}
     </div>
