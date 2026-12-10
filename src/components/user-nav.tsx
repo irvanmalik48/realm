@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { SignInLink } from "@/components/sign-in-link";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,13 +38,8 @@ export function UserNav() {
       <Button
         size="sm"
         className="rounded-full h-8 px-3.5 text-xs font-medium cursor-pointer shadow-xs"
-        render={
-          <Link
-            href="/login"
-            prefetch={true}
-            transitionTypes={["nav-forward"]}
-          />
-        }
+        nativeButton={false}
+        render={<SignInLink />}
       >
         <LogIn className="size-3.5" />
         <span>Sign in</span>
