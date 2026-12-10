@@ -26,22 +26,6 @@ export function SignInRedirect({ href }: { href: string }) {
   return (
     <section style={{ minHeight: "80dvh" }}
       className="relative isolate flex w-full items-center justify-center overflow-hidden px-6 py-20">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-primary/10 via-transparent to-transparent"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          backgroundImage: "radial-gradient(currentColor 1px, transparent 1px)",
-          backgroundSize: "18px 18px",
-          opacity: 0.06,
-          maskImage:
-            "radial-gradient(ellipse at center, black 35%, transparent 75%)",
-        }}
-      />
-
       <div className="flex w-full max-w-sm flex-col items-center gap-8 text-center animate-in fade-in zoom-in-95 duration-500">
         <div className="flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-2xl border border-border bg-card shadow-lg">
