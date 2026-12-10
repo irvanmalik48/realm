@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { SignInLink } from "@/components/sign-in-link";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -206,15 +207,10 @@ export function ProfileSettings({ searchQuery }: { searchQuery: string }) {
           </p>
         </div>
         <div className="flex gap-3 mt-2">
-          <Link
-            href="/login"
-            prefetch={true}
-            transitionTypes={["nav-forward"]}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-          >
+          <SignInLink className="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:opacity-90 transition-opacity">
             <LogIn className="size-3.5" />
             <span>Sign In</span>
-          </Link>
+          </SignInLink>
           <Link
             href="/register"
             prefetch={true}
