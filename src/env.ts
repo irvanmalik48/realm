@@ -10,6 +10,15 @@ export const env = createEnv({
     LASTFM_API_SECRET: z.string().optional(),
     GITHUB_TOKEN: z.string().optional(),
     REVALIDATION_SECRET: z.string().optional(),
+    // Single sign-on through realm-api (the issuer defaults to the API base URL)
+    OIDC_ISSUER: z.string().optional(),
+    SITE_CLIENT_ID: z.string().default("realm-personal-site"),
+    SITE_CLIENT_SECRET: z.string().optional(),
+    // 64 hex characters; encrypts the session cookie that holds the OIDC tokens
+    SESSION_SECRET: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/i, "must be 64 hex characters")
+      .optional(),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   },
   client: {
