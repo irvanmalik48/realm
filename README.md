@@ -8,7 +8,7 @@ The personal website, digital garden, and publishing platform for Realm. Built w
 
 - Portfolio & Work Experience: Highlights personal background, featured projects, open-source repositories, and self-hosted infrastructure.
 - Markdown & MDX Articles: Long-form technical articles with Shiki syntax highlighting, KaTeX mathematical formulas, estimated reading times, tag taxonomy, and on-demand cache revalidation.
-- User Accounts & Profile Management: Account registration and sign-in with email/password or Google and GitHub OAuth2, profile customization, and direct client-to-backend avatar uploads.
+- User Accounts & Profile Management: Sign-in through Realm Accounts (single sign-on shared with every Realm app, with password, Google or GitHub and 2FA), registration on the site, linking Google and GitHub from settings, profile customization, and direct client-to-backend avatar uploads. Posts stay public; only `/settings` requires signing in.
 - Privacy-Preserving Analytics: Client-side telemetry tracker that forwards site domains and geo headers to `realm-api` without third-party tracking scripts.
 - Contact Form: Clean contact interface with honeypot spam protection.
 - Live Music Activity: Real-time synchronization with Last.fm displaying current playback and recent scrobbles.
@@ -55,6 +55,13 @@ Key settings to review:
 - `API_URL`: Address of the backend API server (for example, `http://localhost:8080`).
 - `NEXT_PUBLIC_API_URL`: Public HTTPS address of `realm-api` for client uploads and browser queries.
 - `GRPC_API_URL`: Internal gRPC address of `realm-api` (for example, `127.0.0.1:50051`).
+- `SITE_CLIENT_SECRET` and `SESSION_SECRET`: sign-in through realm-api. Register the site there first (`-dev` allows the `http://localhost` redirect), and run realm-portal, which renders the sign-in screens:
+
+  ```bash
+  go run ./cmd/token oidc-client-create -id realm-personal-site -name "Realm" \
+    -redirect http://localhost:3000/auth/callback \
+    -post-logout-redirect http://localhost:3000/ -first-party -dev
+  ```
 
 ### 4. Start the development server
 
@@ -77,6 +84,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `GRPC_API_URL` | Internal gRPC address of `realm-api` (for example, `127.0.0.1:50051`) |
 | `API_TOKEN` | Administrative or service token used to authenticate backend requests |
 | `REVALIDATION_SECRET` | Secret token used to authenticate on-demand ISR cache purges |
+| `OIDC_ISSUER` | realm-api base URL used as the OpenID Connect issuer (defaults to the API URL) |
+| `SITE_CLIENT_ID` | OIDC client id registered in realm-api (default `realm-personal-site`) |
+| `SITE_CLIENT_SECRET` | Secret printed by `oidc-client-create` for that client |
+| `SESSION_SECRET` | 64 hex characters (`openssl rand -hex 32`) that encrypt the session cookie |
 | `LASTFM_API_KEY` | Optional Last.fm API key to fetch recent music scrobbles |
 | `LASTFM_API_SECRET` | Optional Last.fm API secret |
 
