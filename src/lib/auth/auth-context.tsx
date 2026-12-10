@@ -24,9 +24,6 @@ export interface User {
 export interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (credentials: { identifier: string; password: string }) => Promise<{ success: boolean; twoFactorRequired?: boolean; error?: string }>;
-  /** Completes a sign-in that required a second factor (TOTP or recovery code). */
-  verify2FA: (code: string) => Promise<{ success: boolean; error?: string }>;
   register: (data: {
     email: string;
     username: string;
@@ -78,46 +75,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
-  const login = useCallback(async (credentials: { identifier: string; password: string }) => {
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(credentials),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        return { success: false, error: data.error || "Login failed" };
-      }
-      if (data.two_factor_required) {
-        // No session yet: the server holds the challenge in an HttpOnly cookie
-        return { success: true, twoFactorRequired: true };
-      }
-      setUser(data.user);
-      return { success: true };
-    } catch {
-      return { success: false, error: "Network error during login" };
-    }
-  }, []);
-
-  const verify2FA = useCallback(async (code: string) => {
-    try {
-      const res = await fetch("/api/auth/2fa/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        return { success: false, error: data.error || "Verification failed" };
-      }
-      setUser(data.user || null);
-      return { success: true };
-    } catch {
-      return { success: false, error: "Network error during verification" };
-    }
-  }, []);
-
   const register = useCallback(async (data: {
     email: string;
     username: string;
@@ -142,14 +99,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Signs out at Realm Accounts too, via a POST so it cannot be triggered cross-site.
   const logout = useCallback(async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // ignore network errors on logout
-    }
     setUser(null);
-    window.location.replace("/");
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = "/auth/sign-out";
+    document.body.appendChild(form);
+    form.submit();
   }, []);
 
   const updateProfile = useCallback(async (data: { full_name?: string; username?: string; avatar_url?: string }) => {
@@ -279,8 +236,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       isLoading,
-      login,
-      verify2FA,
       register,
       logout,
       updateProfile,
@@ -292,8 +247,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [
       user,
       isLoading,
-      login,
-      verify2FA,
       register,
       logout,
       updateProfile,
