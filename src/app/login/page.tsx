@@ -1,6 +1,12 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { SignInRedirect } from "@/components/sign-in-redirect";
 
-// Signing in now happens at Realm Accounts; old /login links forward there.
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false },
+};
+
+// Signing in happens at Realm Accounts; this page shows where you're going on the way.
 export default function LoginPage() {
-  redirect("/auth/sign-in");
+  return <SignInRedirect href="/auth/sign-in" />;
 }
