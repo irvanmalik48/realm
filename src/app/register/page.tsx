@@ -235,9 +235,9 @@ export default function RegisterPage() {
           description: "Sign in once with your new password to continue.",
         });
         // Accounts are shared across Realm apps, so the first sign-in happens at Realm
-        // Accounts. /auth/sign-in is a route handler that leaves the site, hence a full load.
+        // Accounts; /login shows the redirect screen on the way.
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign("/auth/sign-in");
+        window.location.assign("/login");
       }
       setIsLoading(false);
     } catch {
@@ -571,7 +571,7 @@ export default function RegisterPage() {
               <div className="mt-6 pt-5 border-t border-border text-center text-xs text-muted-foreground">
                 Already have an account?{" "}
                 <a
-                  href="/auth/sign-in"
+                  href="/login"
                   className="font-medium text-foreground hover:underline transition-colors"
                 >
                   Sign in
