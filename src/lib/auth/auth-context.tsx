@@ -51,12 +51,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         setUser(data.user || null);
-      } else {
+      } else if (res.status === 401) {
         setUser(null);
       }
       setIsLoading(false);
     } catch {
-      setUser(null);
+      // An outage says nothing about the session, so keep the user as is
       // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
       setIsLoading(false);
     }
@@ -163,12 +163,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!res.ok) {
         let errorMsg = "Avatar upload failed";
+        // Read once: a body cannot be read again after parsing it as JSON failed
+        const text = await res.text();
         try {
-          const resData = await res.json();
+          const resData = JSON.parse(text);
           if (resData.error) errorMsg = resData.error;
           else if (resData.message) errorMsg = resData.message;
         } catch {
-          const text = await res.text();
           if (text.includes("FUNCTION_PAYLOAD_TOO_LARGE")) {
             errorMsg = "File exceeds the serverless payload limit.";
           } else if (text) {
