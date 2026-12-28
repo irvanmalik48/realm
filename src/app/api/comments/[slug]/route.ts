@@ -34,13 +34,9 @@ export async function GET(
       total_count: data.total_count || 0,
       comments: data.comments || [],
     });
-  } catch {
-    // Return empty comments if unavailable
-    return NextResponse.json({
-      slug,
-      total_count: 0,
-      comments: [],
-    });
+  } catch (err: unknown) {
+    const { message, status } = formatGrpcError(err);
+    return NextResponse.json({ error: message }, { status });
   }
 }
 
