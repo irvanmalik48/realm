@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import * as client from "openid-client";
-import { oidcConfig, redirectUri } from "@/lib/auth/oidc";
+import { appUrl, oidcConfig, redirectUri } from "@/lib/auth/oidc";
 import {
   cookieOptions,
   FLOW_COOKIE,
@@ -19,7 +19,15 @@ export async function GET(request: Request) {
   const state = client.randomState();
   const nonce = client.randomNonce();
 
-  const authorizationUrl = client.buildAuthorizationUrl(await oidcConfig(), {
+  let config: client.Configuration;
+  try {
+    config = await oidcConfig();
+  } catch (error) {
+    console.error("Sign-in is unavailable:", error);
+    return NextResponse.redirect(new URL("/?sign_in=unavailable", appUrl()));
+  }
+
+  const authorizationUrl = client.buildAuthorizationUrl(config, {
     redirect_uri: redirectUri(),
     scope: "openid profile email offline_access",
     code_challenge: await client.calculatePKCECodeChallenge(codeVerifier),
