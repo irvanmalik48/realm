@@ -292,6 +292,7 @@ export function BlogComments({ slug }: { slug: string }) {
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   // New comment composer state
   const [newCommentContent, setNewCommentContent] = useState("");
@@ -324,10 +325,11 @@ export function BlogComments({ slug }: { slug: string }) {
           setComments(data.comments || []);
           setTotalCount(data.total_count || 0);
         }
+        setLoadFailed(!res.ok);
         setIsLoading(false);
         if (showRefreshing) setIsRefreshing(false);
       } catch {
-        // Silently handle background errors
+        setLoadFailed(true);
         // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
         setIsLoading(false);
         // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally
@@ -574,7 +576,10 @@ export function BlogComments({ slug }: { slug: string }) {
               replies: (c.replies || []).filter((r) => r.id !== deleteTargetId),
             })),
         );
-        setTotalCount((prev) => Math.max(0, prev - 1));
+        // Deleting a comment deletes its replies too
+        const target = comments.find((c) => c.id === deleteTargetId);
+        const removed = 1 + (target?.replies?.length ?? 0);
+        setTotalCount((prev) => Math.max(0, prev - removed));
         toast({
           title: "Comment deleted",
           description: "The comment has been removed.",
@@ -915,8 +920,32 @@ export function BlogComments({ slug }: { slug: string }) {
           </div>
         )}
 
+        {/* Load Error */}
+        {!isLoading && loadFailed && (
+          <div
+            role="alert"
+            className="py-8 px-6 text-center rounded-2xl border border-dashed border-border/80 bg-muted/10 flex flex-col items-center gap-3"
+          >
+            <p className="text-sm text-muted-foreground">
+              The discussion could not be loaded.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchComments(true)}
+              disabled={isRefreshing}
+            >
+              <RotateCw
+                data-icon="inline-start"
+                className={cn(isRefreshing && "animate-spin")}
+              />
+              Try again
+            </Button>
+          </div>
+        )}
+
         {/* Empty State */}
-        {!isLoading && comments.length === 0 && (
+        {!isLoading && !loadFailed && comments.length === 0 && (
           <div className="py-14 px-6 text-center rounded-2xl border border-dashed border-border/80 bg-muted/10 flex flex-col items-center justify-center gap-3">
             <div className="size-12 rounded-2xl bg-muted flex items-center justify-center text-muted-foreground/50 border border-border/60">
               <MessageSquare className="size-6" />
