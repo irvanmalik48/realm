@@ -13,6 +13,8 @@ import {
 // encrypted cookie and checked again in /auth/callback.
 export async function GET(request: Request) {
   const returnTo = safeReturnTo(
+    // safeReturnTo only lets same-origin paths through
+    // react-doctor-disable-next-line react-doctor/url-prefilled-privileged-action
     new URL(request.url).searchParams.get("returnTo"),
   );
   const codeVerifier = client.randomPKCECodeVerifier();
