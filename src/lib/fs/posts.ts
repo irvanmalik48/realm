@@ -114,7 +114,9 @@ export const getMarkdownFromSlug = async (
         next: { revalidate: 60, tags: [`post-${slug}`] },
       }
     );
-    if (!res.ok) return undefined;
+    if (res.status === 404) return undefined;
+    // Anything else is an outage: failing keeps the cached page instead of a cached 404
+    if (!res.ok) throw new Error(`realm-api answered ${res.status}`);
     const post: ApiPostDetail = await res.json();
 
     const frontmatter: Frontmatter = {
@@ -151,6 +153,6 @@ export const getMarkdownFromSlug = async (
     };
   } catch (err) {
     console.error(`Error fetching post ${slug} from realm-api:`, err);
-    return undefined;
+    throw err;
   }
 };
