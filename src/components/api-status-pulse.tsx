@@ -27,31 +27,9 @@ function formatUptime(seconds: number): string {
   return `${days}d ${hours % 24}h`;
 }
 
-const initialHistory: HeartbeatPoint[] = Array.from({ length: TOTAL_BARS }, (_, i) => ({
-  id: i,
-  status: "healthy",
-  latency_ms: 18 + Math.floor(Math.sin(i * 0.5) * 8),
-  timestamp: "2026-01-01T00:00:00.000Z",
-}));
-
 export function APIStatusPulse() {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [history, setHistory] = useState<HeartbeatPoint[]>(initialHistory);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const now = Date.now();
-      setHistory(
-        Array.from({ length: TOTAL_BARS }, (_, i) => ({
-          id: i,
-          status: "healthy",
-          latency_ms: 18 + Math.floor(Math.sin(i * 0.5) * 8),
-          timestamp: new Date(now - (TOTAL_BARS - i) * 20000).toISOString(),
-        }))
-      );
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
+  const [history, setHistory] = useState<HeartbeatPoint[]>([]);
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["api-health"],
@@ -67,11 +45,11 @@ export function APIStatusPulse() {
       const point: HeartbeatPoint = {
         id: Date.now(),
         status: data.data.status,
-        latency_ms: data.data.latency_ms || 20,
-        timestamp: data.data.timestamp || new Date().toISOString(),
+        latency_ms: data.data.latency_ms,
+        timestamp: new Date().toISOString(),
       };
 
-      setHistory((prev) => [...prev.slice(1), point]);
+      setHistory((prev) => [...prev, point].slice(-TOTAL_BARS));
     }, 0);
     return () => clearTimeout(timer);
   }, [data]);
@@ -86,9 +64,18 @@ export function APIStatusPulse() {
     latency_ms: 0,
   };
 
+  // Only what this visit has measured; bars before that stay empty
+  const emptyBars = TOTAL_BARS - history.length;
+  const availability = history.length
+    ? (history.filter((point) => point.status !== "unhealthy").length /
+        history.length) *
+      100
+    : null;
+
+  const isChecking = !data;
   const isHealthy = data?.ok && health.status === "healthy";
   const isDegraded = data?.ok && health.status === "degraded";
-  const isUnhealthy = !data?.ok || health.status === "unhealthy";
+  const isUnhealthy = !isChecking && (!data.ok || health.status === "unhealthy");
 
   return (
     <div className="w-full bg-background rounded-lg border border-border overflow-hidden transition-colors duration-300">
@@ -102,6 +89,9 @@ export function APIStatusPulse() {
         >
           {/* Radar Pulse Indicator */}
           <div className="relative flex items-center justify-center size-3 shrink-0">
+            {isChecking && (
+              <span className="relative inline-flex size-2.5 rounded-full bg-muted-foreground/40" />
+            )}
             {isHealthy && (
               <>
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -124,11 +114,19 @@ export function APIStatusPulse() {
 
           <div className="flex items-center gap-2 truncate">
             <span className="text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap">
-              {isHealthy ? "API Operational" : isDegraded ? "API Degraded" : "API Offline"}
+              {isChecking
+                ? "Checking API"
+                : isHealthy
+                  ? "API Operational"
+                  : isDegraded
+                    ? "API Degraded"
+                    : "API Offline"}
             </span>
-            <span className="text-2xs text-muted-foreground font-mono hidden xs:inline">
-              99.9% uptime
-            </span>
+            {health.uptime_seconds > 0 && (
+              <span className="text-2xs text-muted-foreground font-mono hidden xs:inline">
+                up {formatUptime(health.uptime_seconds)}
+              </span>
+            )}
           </div>
         </button>
 
@@ -187,11 +185,19 @@ export function APIStatusPulse() {
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between text-2xs font-mono text-muted-foreground px-0.5">
               <span>Heartbeats (20s intervals)</span>
-              <span>100.0% (20m window)</span>
+              <span>
+                {availability === null
+                  ? "No data yet"
+                  : `${availability.toFixed(1)}% since you opened this page`}
+              </span>
             </div>
 
             <div className="w-full flex items-center gap-px sm:gap-0.5 h-7 sm:h-8 p-1 rounded-md bg-background/80 border border-border/60">
-              {history.map((item, idx) => {
+              {Array.from({ length: emptyBars }, (_, i) => (
+                <div key={`empty-${i}`} className="flex-1 h-full rounded-xs bg-muted/60" />
+              ))}
+              {history.map((item, i) => {
+                const idx = emptyBars + i;
                 const isPointHealthy = item.status === "healthy";
                 const isPointDegraded = item.status === "degraded";
                 const isPointUnhealthy = item.status === "unhealthy";
