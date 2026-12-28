@@ -59,7 +59,7 @@ const TECH_STACK: TechItem[] = [
     badge: "Core",
     details:
       "Modern React framework leveraging Partial Prerendering (PPR), Turbopack bundler, and streaming server components for instant initial page loads.",
-    version: "v16.3.0",
+    version: "v16.5.3",
     icon: NextjsIcon,
   },
   {
@@ -71,7 +71,7 @@ const TECH_STACK: TechItem[] = [
     badge: "Strict",
     details:
       "End-to-end type safety guaranteeing interface contracts between the Next.js frontend and Go backend DTOs.",
-    version: "v7.0.2",
+    version: "v6.0.3",
     icon: TypeScriptIcon,
   },
   {
@@ -83,7 +83,7 @@ const TECH_STACK: TechItem[] = [
     badge: "v4.x",
     details:
       "High-speed CSS parser utilizing CSS native cascade layers, modern oklch color gamut, and dynamic theme switching.",
-    version: "v4.3.3",
+    version: "v4.3.5",
     icon: TailwindIcon,
   },
   {
@@ -106,7 +106,7 @@ const TECH_STACK: TechItem[] = [
     docsUrl: "https://motion.dev/docs",
     details:
       "Declarative physics-based animations powering route-level view transitions, particle bursts, and smooth layout changes.",
-    version: "v12.43.0",
+    version: "v15.0.3",
     icon: MotionIcon,
   },
   {
@@ -117,7 +117,7 @@ const TECH_STACK: TechItem[] = [
     docsUrl: "https://github.com/darkroomengineering/lenis#readme",
     details:
       "Lightweight smooth scrolling library that synchronizes hardware scroll events while preserving accessibility standards.",
-    version: "v1.3.25",
+    version: "v1.3.32",
     icon: LenisIcon,
   },
   {
@@ -151,7 +151,7 @@ const TECH_STACK: TechItem[] = [
     docsUrl: "https://tanstack.com/query/latest/docs/framework/react/overview",
     details:
       "Robust state management library providing caching, optimistic updates, and background refetching for remote resources.",
-    version: "v5.101.4",
+    version: "v5.108.11",
     icon: TanStackIcon,
   },
   {
@@ -196,8 +196,8 @@ const HIGHLIGHT_FEATURES = [
 ];
 
 const QUICK_BADGES = [
-  { icon: Terminal, label: "Next.js 16.3" },
-  { icon: Cpu, label: "React 19.2" },
+  { icon: Terminal, label: "Next.js 16.5" },
+  { icon: Cpu, label: "React 19.3" },
   { icon: Palette, label: "Tailwind v4" },
   { icon: Layers, label: "shadcn/ui" },
   { icon: Server, label: "gRPC & Go" },
