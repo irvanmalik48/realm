@@ -5,6 +5,9 @@ import { env } from "@/env";
 import { getApiBase } from "@/lib/auth/backend";
 import type { Session } from "@/lib/auth/session";
 
+// How long an expired session survives failed refreshes, e.g. while realm-api restarts
+const OUTAGE_GRACE_MS = 10 * 60_000;
+
 let configPromise: Promise<client.Configuration> | null = null;
 
 const issuerUrl = () => (env.OIDC_ISSUER || getApiBase()).replace(/\/+$/, "");
@@ -67,7 +70,11 @@ export function sessionFromTokens(
   };
 }
 
-/** Exchanges the refresh token; returns null when the grant is no longer valid. */
+/**
+ * Exchanges the refresh token. Returns null when the grant is no longer valid. When
+ * realm-api cannot be reached, the session comes back unchanged for a while, so that a
+ * brief outage does not sign anyone out.
+ */
 export async function refreshSession(
   session: Session,
 ): Promise<Session | null> {
@@ -78,7 +85,13 @@ export async function refreshSession(
       session.refreshToken,
     );
     return sessionFromTokens(tokens, session);
-  } catch {
-    return null;
+  } catch (error) {
+    const refused =
+      error instanceof client.ResponseBodyError &&
+      error.status < 500 &&
+      error.status !== 429;
+    const outlived =
+      Date.now() > session.accessTokenExpiresAt + OUTAGE_GRACE_MS;
+    return refused || outlived ? null : session;
   }
 }
