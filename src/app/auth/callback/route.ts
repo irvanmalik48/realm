@@ -51,6 +51,8 @@ export async function GET(request: NextRequest) {
     return failed;
   }
 
+  // returnTo passed safeReturnTo and comes from an encrypted cookie
+  // react-doctor-disable-next-line react-doctor/clickjacking-redirect-risk
   const response = NextResponse.redirect(new URL(flow.returnTo, appUrl()));
   response.cookies.delete(FLOW_COOKIE);
   response.cookies.set(
