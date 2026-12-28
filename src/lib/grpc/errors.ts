@@ -39,6 +39,10 @@ export interface GrpcErrorLike {
 export function formatGrpcError(err: unknown): { message: string; status: number } {
   const e = err as GrpcErrorLike | undefined;
   const httpStatus = grpcStatusToHttpStatus(e?.code);
-  const message = e?.details || e?.message || "Internal server error";
+  // The raw text names internal addresses, which helps nobody outside
+  const message =
+    e?.code === grpcStatus.UNAVAILABLE
+      ? "Service is unavailable right now. Try again in a moment."
+      : e?.details || e?.message || "Internal server error";
   return { message, status: httpStatus };
 }
