@@ -60,6 +60,8 @@ export async function backendPost(
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
+    // Callers decide by the returned status
+    // react-doctor-disable-next-line react-doctor/no-fetch-response-used-without-status-check
     const res = await fetch(`${getApiBase()}${path}`, {
       method: "POST",
       headers,
