@@ -11,6 +11,7 @@ import { CustomScrollbar } from "@/components/custom-scrollbar";
 import "./globals.css";
 import { Footer } from "@/components/footer";
 import { FAB } from "@/components/fab";
+import { SignInNotice } from "@/components/sign-in-notice";
 import { Toaster } from "@/components/ui/toaster";
 import { CookieConsent } from "@/components/cookie-consent";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
@@ -114,6 +115,7 @@ export default function RootLayout({
                 {children}
                 <Footer />
                 <Toaster />
+                <SignInNotice />
                 <CookieConsent />
               </LenisProvider>
             </AuthProvider>
