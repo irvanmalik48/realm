@@ -1,5 +1,7 @@
 "use server";
 
+import { headers } from "next/headers";
+import { rateLimit } from "@/lib/security/request";
 import {
   getGitHubContributions,
   getGitHubUserProfile,
@@ -17,7 +19,11 @@ export async function getGitHubContributionsAction(
   to?: string,
   forceRefresh: boolean = false
 ): Promise<FetchContributionsResult> {
-  return getGitHubContributions(username, from, to, forceRefresh);
+  // A forced refresh skips the cache; past the limit it gets the cached copy
+  const mayRefresh =
+    forceRefresh === true &&
+    rateLimit("github-refresh", await headers(), 5) === 0;
+  return getGitHubContributions(username, from, to, mayRefresh);
 }
 
 /**
