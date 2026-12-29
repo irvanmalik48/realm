@@ -1,26 +1,10 @@
 "use server";
 
 import { headers } from "next/headers";
-
-export async function getClientIpAction(): Promise<{ ip: string }> {
-  try {
-    const headersList = await headers();
-    const cfIp = headersList.get("cf-connecting-ip");
-    const realIp = headersList.get("x-real-ip");
-    const forwardedFor = headersList.get("x-forwarded-for");
-
-    if (cfIp) return { ip: cfIp.trim() };
-    if (realIp) return { ip: realIp.trim() };
-    if (forwardedFor) {
-      const first = forwardedFor.split(",")[0]?.trim();
-      if (first) return { ip: first };
-    }
-
-    return { ip: "127.0.0.1" };
-  } catch {
-    return { ip: "127.0.0.1" };
-  }
-}
+import { z } from "zod";
+import { getContactClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
+import { formatGrpcError } from "@/lib/grpc/errors";
+import { clientIp, rateLimit } from "@/lib/security/request";
 
 export interface ContactPayload {
   name: string;
@@ -35,13 +19,38 @@ export interface ContactActionResult {
   message: string;
 }
 
-import { getContactClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
+// The same limits realm-api applies, so oversized input stops here
+const contactSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().min(3).max(254),
+  subject: z.string().trim().min(3).max(200),
+  message: z.string().trim().min(10).max(5000),
+  _gotcha: z.string().max(1000).optional(),
+});
+
+const CONTACT_WINDOW_MS = 10 * 60_000;
 
 export async function submitContactFormAction(payload: ContactPayload): Promise<ContactActionResult> {
+  const headersList = await headers();
+  if (rateLimit("contact", headersList, 5, CONTACT_WINDOW_MS)) {
+    return {
+      success: false,
+      message: "Too many contact requests. Please try again later.",
+    };
+  }
+
+  const parsed = contactSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: "Please check the form: a field is missing, too short or too long.",
+    };
+  }
+
   try {
-    const { ip } = await getClientIpAction();
-    const headersList = await headers();
-    const userAgent = headersList.get("user-agent") || "";
+    const ip = clientIp(headersList);
+    const userAgent = (headersList.get("user-agent") || "").slice(0, 512);
+    const { name, email, subject, message, _gotcha } = parsed.data;
 
     const client = getContactClient();
     const metadata = createMetadata({ ip, userAgent });
@@ -57,11 +66,11 @@ export async function submitContactFormAction(payload: ContactPayload): Promise<
       client,
       "SendMessage",
       {
-        name: payload.name,
-        email: payload.email,
-        subject: payload.subject,
-        message: payload.message,
-        gotcha: payload._gotcha || "",
+        name,
+        email,
+        subject,
+        message,
+        gotcha: _gotcha || "",
         ip_address: ip,
         user_agent: userAgent,
       },
@@ -73,10 +82,13 @@ export async function submitContactFormAction(payload: ContactPayload): Promise<
       message: res.message || "Your message has been sent successfully.",
     };
   } catch (err: unknown) {
-    const error = err as { details?: string; message?: string } | undefined;
+    const { message, status } = formatGrpcError(err);
     return {
       success: false,
-      message: error?.details || error?.message || "Failed to send message. Please try again later.",
+      message:
+        status >= 500
+          ? "Failed to send message. Please try again later."
+          : message,
     };
   }
 }
