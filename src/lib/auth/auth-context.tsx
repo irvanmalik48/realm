@@ -2,12 +2,6 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 
-export interface ConnectedAccount {
-  provider: string;
-  email?: string | null;
-  avatar_url?: string | null;
-}
-
 export interface User {
   id: string;
   email: string;
@@ -15,28 +9,13 @@ export interface User {
   full_name: string;
   avatar_url?: string | null;
   provider: string;
-  has_password: boolean;
-  connected_providers: string[];
-  connected_accounts?: ConnectedAccount[];
   created_at: string;
 }
 
 export interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  register: (data: {
-    email: string;
-    username: string;
-    password: string;
-    full_name: string;
-    avatar_url?: string;
-  }) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
-  updateProfile: (data: { full_name?: string; username?: string; avatar_url?: string }) => Promise<{ success: boolean; error?: string }>;
-  uploadAvatar: (file: File) => Promise<{ success: boolean; url?: string; error?: string }>;
-  setPassword: (data: { current_password?: string; new_password: string }) => Promise<{ success: boolean; error?: string }>;
-  unlinkOAuth: (provider: string) => Promise<{ success: boolean; error?: string }>;
-  refresh: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -75,30 +54,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
-  const register = useCallback(async (data: {
-    email: string;
-    username: string;
-    password: string;
-    full_name: string;
-    avatar_url?: string;
-  }) => {
-    try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const resData = await res.json();
-      if (!res.ok) {
-        return { success: false, error: resData.error || "Registration failed" };
-      }
-      setUser(resData.user);
-      return { success: true };
-    } catch {
-      return { success: false, error: "Network error during registration" };
-    }
-  }, []);
-
   // Signs out at Realm Accounts too, via a POST so it cannot be triggered cross-site.
   const logout = useCallback(async () => {
     setUser(null);
@@ -109,153 +64,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     form.submit();
   }, []);
 
-  const updateProfile = useCallback(async (data: { full_name?: string; username?: string; avatar_url?: string }) => {
-    try {
-      const res = await fetch("/api/auth/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const resData = await res.json();
-      if (!res.ok) {
-        return { success: false, error: resData.error || "Profile update failed" };
-      }
-      setUser(resData.user);
-      return { success: true };
-    } catch {
-      return { success: false, error: "Network error during profile update" };
-    }
-  }, []);
-
-  const uploadAvatar = useCallback(async (file: File) => {
-    try {
-      // Obtain direct backend upload URL and session token (bypassing Vercel 4.5 MB serverless limit)
-      let uploadUrl = "/api/auth/storage/upload";
-      let token = "";
-
-      try {
-        const tokenRes = await fetch("/api/auth/storage/token", {
-          cache: "no-store",
-        });
-        if (tokenRes.ok) {
-          const authData = await tokenRes.json();
-          if (authData.uploadUrl) uploadUrl = authData.uploadUrl;
-          if (authData.token) token = authData.token;
-        }
-      } catch {
-        // Fallback to local route if token fetch fails
-      }
-
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const headers: Record<string, string> = {};
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        headers,
-        body: formData,
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        let errorMsg = "Avatar upload failed";
-        // Read once: a body cannot be read again after parsing it as JSON failed
-        const text = await res.text();
-        try {
-          const resData = JSON.parse(text);
-          if (resData.error) errorMsg = resData.error;
-          else if (resData.message) errorMsg = resData.message;
-        } catch {
-          if (text.includes("FUNCTION_PAYLOAD_TOO_LARGE")) {
-            errorMsg = "File exceeds the serverless payload limit.";
-          } else if (text) {
-            errorMsg = text.slice(0, 100);
-          }
-        }
-        return { success: false, error: errorMsg };
-      }
-
-      const resData = await res.json();
-      const fileUrl = resData.file?.url;
-      if (!fileUrl) {
-        return { success: false, error: "Missing avatar URL from response" };
-      }
-
-      // Automatically update profile with newly uploaded avatar URL
-      const profileRes = await updateProfile({ avatar_url: fileUrl });
-      if (!profileRes.success) {
-        return { success: false, error: profileRes.error || "Failed to link uploaded avatar to profile" };
-      }
-
-      return { success: true, url: fileUrl };
-    } catch {
-      return { success: false, error: "Network error during avatar upload" };
-    }
-  }, [updateProfile]);
-
-  const setPassword = useCallback(async (data: { current_password?: string; new_password: string }) => {
-    try {
-      const res = await fetch("/api/auth/password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      const resData = await res.json();
-      if (!res.ok) {
-        return { success: false, error: resData.error || "Failed to update password" };
-      }
-      // Refresh user profile so has_password becomes true
-      await refresh();
-      return { success: true };
-    } catch {
-      return { success: false, error: "Network error during password update" };
-    }
-  }, [refresh]);
-
-  const unlinkOAuth = useCallback(async (provider: string) => {
-    try {
-      const res = await fetch(`/api/auth/oauth/${provider}`, {
-        method: "DELETE",
-      });
-      const resData = await res.json();
-      if (!res.ok) {
-        return { success: false, error: resData.error || `Failed to disconnect ${provider}` };
-      }
-      // Refresh user profile
-      await refresh();
-      return { success: true };
-    } catch {
-      return { success: false, error: `Network error disconnecting ${provider}` };
-    }
-  }, [refresh]);
-
   const authContextValue = React.useMemo(
-    () => ({
-      user,
-      isLoading,
-      register,
-      logout,
-      updateProfile,
-      uploadAvatar,
-      setPassword,
-      unlinkOAuth,
-      refresh,
-    }),
-    [
-      user,
-      isLoading,
-      register,
-      logout,
-      updateProfile,
-      uploadAvatar,
-      setPassword,
-      unlinkOAuth,
-      refresh,
-    ]
+    () => ({ user, isLoading, logout }),
+    [user, isLoading, logout]
   );
 
   return (
