@@ -5,11 +5,12 @@ import { SignInLink } from "@/components/sign-in-link";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogIn, LogOut, Settings } from "lucide-react";
+import { LogIn, LogOut, Settings, UserRoundCog } from "lucide-react";
 import { GoogleLogo } from "@/components/logos/google";
 import { GithubLogo } from "@/components/logos/github";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { ACCOUNT_URL } from "@/lib/accounts-url";
 
 export function UserNav() {
   const { user, isLoading, logout } = useAuth();
@@ -99,6 +100,13 @@ export function UserNav() {
 
           {/* Navigation Links */}
           <div className="py-1">
+            <a
+              href={ACCOUNT_URL}
+              className="flex items-center gap-2.5 px-3 py-2 text-xs text-foreground/90 hover:text-foreground hover:bg-muted/80 rounded-lg transition-colors"
+            >
+              <UserRoundCog className="w-4 h-4 text-muted-foreground" />
+              <span>Manage account</span>
+            </a>
             <Link
               href="/settings"
               prefetch={true}
@@ -107,7 +115,7 @@ export function UserNav() {
               className="flex items-center gap-2.5 px-3 py-2 text-xs text-foreground/90 hover:text-foreground hover:bg-muted/80 rounded-lg transition-colors"
             >
               <Settings className="w-4 h-4 text-muted-foreground" />
-              <span>Settings & Profile</span>
+              <span>Site settings</span>
             </Link>
           </div>
 
