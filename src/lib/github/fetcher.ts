@@ -19,7 +19,14 @@ import type {
 } from "./types";
 import { env } from "@/env";
 
-const GITHUB_USERNAME_REGEX = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
+// These lookups spend the site's own GitHub token, so they only serve its owner
+const ALLOWED_USERNAME = "irvanmalik48";
+const isAllowedUsername = (username: unknown) =>
+  typeof username === "string" && username.toLowerCase() === ALLOWED_USERNAME;
+
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}(?:T[\d:.]{5,12}Z)?$/;
+const isDate = (value: unknown) =>
+  value === undefined || (typeof value === "string" && DATE_REGEX.test(value));
 
 export interface FetchContributionsResult extends TransformedContributionsResult {
   isFallback: boolean;
@@ -37,15 +44,6 @@ async function fetchContributionsDirectly(
   from?: string,
   to?: string
 ): Promise<FetchContributionsResult> {
-  if (!username || !GITHUB_USERNAME_REGEX.test(username)) {
-    const fallback = generateMockContributions("irvanmalik48");
-    return {
-      ...fallback,
-      isFallback: true,
-      error: "Invalid GitHub username provided.",
-    };
-  }
-
   const token = env.GITHUB_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) {
     const fallback = generateMockContributions(username);
@@ -127,6 +125,14 @@ export async function getGitHubContributions(
   to?: string,
   forceRefresh = false
 ): Promise<FetchContributionsResult> {
+  // Checked before the cache, so made-up arguments cannot fill it
+  if (!isAllowedUsername(username) || !isDate(from) || !isDate(to)) {
+    return {
+      ...generateMockContributions(ALLOWED_USERNAME),
+      isFallback: true,
+      error: "Invalid GitHub username or date provided.",
+    };
+  }
   if (forceRefresh) {
     return fetchContributionsDirectly(username, from, to);
   }
@@ -140,17 +146,22 @@ export async function getGitHubContributions(
 export async function getGitHubUserProfile(
   username: string
 ): Promise<FetchUserProfileResult> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(`github-user-${username}`);
-
-  if (!username || !GITHUB_USERNAME_REGEX.test(username)) {
+  if (!isAllowedUsername(username)) {
     return {
       user: null,
       isFallback: true,
       error: "Invalid GitHub username provided.",
     };
   }
+  return getCachedGitHubUserProfile(username);
+}
+
+async function getCachedGitHubUserProfile(
+  username: string
+): Promise<FetchUserProfileResult> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(`github-user-${username}`);
 
   const token = env.GITHUB_TOKEN || process.env.GITHUB_TOKEN;
   if (!token) {
