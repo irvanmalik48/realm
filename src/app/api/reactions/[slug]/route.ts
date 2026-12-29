@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getReactionClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
-import { formatGrpcError } from "@/lib/grpc/errors";
+import { grpcErrorResponse } from "@/lib/grpc/errors";
+import {
+  badBodyResponse,
+  clientIp,
+  crossOriginResponse,
+  isCrossOrigin,
+  limited,
+  readJson,
+} from "@/lib/security/request";
+
+const MAX_BODY_BYTES = 4 * 1024;
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const refused = limited("reactions-read", req, 120);
+  if (refused) return refused;
+
   const { slug } = await params;
   if (!slug) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
@@ -14,12 +27,10 @@ export async function GET(
   const token =
     req.cookies.get("realm_auth_token")?.value ||
     req.headers.get("authorization")?.replace("Bearer ", "");
-  const forwardedFor =
-    req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "";
 
   try {
     const client = getReactionClient();
-    const metadata = createMetadata({ token, ip: forwardedFor });
+    const metadata = createMetadata({ token, ip: clientIp(req.headers) });
 
     const data = await promisifyUnary<
       { slug: string },
@@ -74,21 +85,32 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (isCrossOrigin(req)) return crossOriginResponse();
+  const refused = limited("reactions-write", req, 60);
+  if (refused) return refused;
+
   const { slug } = await params;
   if (!slug) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
   }
 
   try {
-    const body = await req.json();
     const token =
       req.cookies.get("realm_auth_token")?.value ||
       req.headers.get("authorization")?.replace("Bearer ", "");
-    const forwardedFor =
-      req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || "";
+    // Without this the call would go out with the site's own API token
+    if (!token) {
+      return NextResponse.json(
+        { error: "Unauthorized: login required" },
+        { status: 401 },
+      );
+    }
+
+    const body = await readJson(req, MAX_BODY_BYTES);
+    if (!body) return badBodyResponse();
 
     const client = getReactionClient();
-    const metadata = createMetadata({ token, ip: forwardedFor });
+    const metadata = createMetadata({ token, ip: clientIp(req.headers) });
 
     const data = await promisifyUnary<
       { slug: string; reaction: string },
@@ -106,7 +128,7 @@ export async function POST(
       "ToggleReaction",
       {
         slug,
-        reaction: body.reaction || "",
+        reaction: typeof body.reaction === "string" ? body.reaction : "",
       },
       metadata
     );
@@ -121,8 +143,7 @@ export async function POST(
       user_reactions: data.user_reactions || [],
     });
   } catch (err: unknown) {
-    const { message, status } = formatGrpcError(err);
-    return NextResponse.json({ error: message }, { status });
+    return grpcErrorResponse(err);
   }
 }
 
