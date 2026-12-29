@@ -9,6 +9,7 @@ import {
   limited,
   readJson,
 } from "@/lib/security/request";
+import { isPrivateChannel, visitorHeaders } from "@/lib/security/visitor";
 
 const MAX_BODY_BYTES = 8 * 1024;
 
@@ -39,13 +40,17 @@ export async function POST(req: NextRequest) {
   try {
     const site = (req.headers.get("host") || req.nextUrl.hostname).split(":")[0];
 
-    const forwardRes = await fetch(`${getApiBase()}/v1/analytics/events`, {
+    const endpoint = new URL(`${getApiBase()}/v1/analytics/events`);
+    const forwardRes = await fetch(endpoint, {
       method: "POST",
+      // The client login must not follow a redirect to another host
+      redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         "User-Agent": (req.headers.get("user-agent") || "").slice(0, 512),
         "X-Forwarded-For": clientIp(req.headers),
         "X-Site": site,
+        ...(isPrivateChannel(endpoint) ? visitorHeaders(req.headers) : {}),
       },
       body: JSON.stringify({ ...event.data, site }),
       // Bound how long a slow backend can hold this request and its socket.
