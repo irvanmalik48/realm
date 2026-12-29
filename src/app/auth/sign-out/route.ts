@@ -8,10 +8,13 @@ import {
   type Session,
   unseal,
 } from "@/lib/auth/session";
+import { crossOriginResponse, isCrossOrigin } from "@/lib/security/request";
 
 // POST only, so a cross-site link cannot sign someone out. Ends the SSO session at
 // realm-api too, which revokes every token issued in it, in every Realm app.
-export async function POST() {
+export async function POST(request: Request) {
+  if (isCrossOrigin(request)) return crossOriginResponse();
+
   const store = await cookies();
   const session = await unseal<Session>(store.get(SESSION_COOKIE)?.value);
   store.delete(SESSION_COOKIE);
