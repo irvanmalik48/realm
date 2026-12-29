@@ -8,7 +8,7 @@ The personal website, digital garden, and publishing platform for Realm. Built w
 
 - Portfolio & Work Experience: Highlights personal background, featured projects, open-source repositories, and self-hosted infrastructure.
 - Markdown & MDX Articles: Long-form technical articles with Shiki syntax highlighting, KaTeX mathematical formulas, estimated reading times, tag taxonomy, and on-demand cache revalidation.
-- User Accounts & Profile Management: Sign-in through Realm Accounts (single sign-on shared with every Realm app, with password, Google or GitHub and 2FA), registration on the site, linking Google and GitHub from settings, profile customization, and direct client-to-backend avatar uploads. Posts stay public; only `/settings` requires signing in.
+- User Accounts & Profile Management: Sign-in through Realm Accounts (single sign-on shared with every Realm app, with password, Google or GitHub and 2FA), which also holds sign-up, profile, password and connected accounts. `/register` leads there. Every page here stays public, and `/settings` only covers how the site behaves in this browser.
 - Privacy-Preserving Analytics: Client-side telemetry tracker that forwards site domains and geo headers to `realm-api` without third-party tracking scripts.
 - Contact Form: Clean contact interface with honeypot spam protection.
 - Live Music Activity: Real-time synchronization with Last.fm displaying current playback and recent scrobbles.
