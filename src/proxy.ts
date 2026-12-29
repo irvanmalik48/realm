@@ -13,21 +13,6 @@ import {
 
 const REFRESH_MARGIN_MS = 60_000;
 
-/** Pages that only make sense signed in; everything else stays public. */
-const signedInOnly = (pathname: string) => pathname.startsWith("/settings");
-
-function toSignIn(request: NextRequest) {
-  const response = NextResponse.redirect(
-    new URL(
-      `/login?from=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`,
-      request.url,
-    ),
-  );
-  response.cookies.delete(SESSION_COOKIE);
-  response.cookies.delete(ACCESS_COOKIE);
-  return response;
-}
-
 // The blog is public. When a reader is signed in through Realm Accounts, the proxy keeps
 // their access token fresh and mirrors it into "realm_auth_token", the cookie the API
 // routes already forward to realm-api.
@@ -35,18 +20,13 @@ export async function proxy(request: NextRequest) {
   const session = await unseal<Session>(
     request.cookies.get(SESSION_COOKIE)?.value,
   );
-  if (!session) {
-    return signedInOnly(request.nextUrl.pathname)
-      ? toSignIn(request)
-      : NextResponse.next();
-  }
+  if (!session) return NextResponse.next();
 
   let current = session;
   let sealed: string | null = null;
   if (session.accessTokenExpiresAt - Date.now() <= REFRESH_MARGIN_MS) {
     const refreshed = await refreshSession(session);
     if (!refreshed) {
-      if (signedInOnly(request.nextUrl.pathname)) return toSignIn(request);
       request.cookies.delete(SESSION_COOKIE);
       request.cookies.delete(ACCESS_COOKIE);
       const signedOut = NextResponse.next({
