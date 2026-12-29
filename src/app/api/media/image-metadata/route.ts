@@ -9,7 +9,7 @@ import { limited, readJson } from "@/lib/security/request";
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_URL_LENGTH = 2048;
 
-async function respond(url: unknown) {
+async function respond(req: NextRequest, url: unknown) {
   if (typeof url !== "string" || !url.trim() || url.length > MAX_URL_LENGTH) {
     return NextResponse.json(
       { error: "Image URL is required. Provide 'url' in JSON body or as a query parameter." },
@@ -18,7 +18,7 @@ async function respond(url: unknown) {
   }
 
   try {
-    const metadata = await getImageMetadata(url);
+    const metadata = await getImageMetadata(url, req.headers);
     return NextResponse.json(
       {
         status: "success",
@@ -54,12 +54,12 @@ export async function POST(req: NextRequest) {
   if (refused) return refused;
 
   const body = await readJson(req, MAX_BODY_BYTES);
-  return respond(body?.url || req.nextUrl.searchParams.get("url"));
+  return respond(req, body?.url || req.nextUrl.searchParams.get("url"));
 }
 
 export async function GET(req: NextRequest) {
   const refused = limited("image-metadata", req, 60);
   if (refused) return refused;
 
-  return respond(req.nextUrl.searchParams.get("url"));
+  return respond(req, req.nextUrl.searchParams.get("url"));
 }
