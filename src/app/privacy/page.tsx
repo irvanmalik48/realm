@@ -71,12 +71,12 @@ const USER_RIGHTS: PolicyItem[] = [
   {
     title: "Right to Access",
     description:
-      "You can review your profile information directly in your account settings.",
+      "You can review your profile information directly in Realm Accounts (accounts.irvanma.eu.org).",
   },
   {
     title: "Right to Rectification",
     description:
-      "You may edit your username, avatar, and password whenever you choose.",
+      "You may edit your name, username, avatar, and password in Realm Accounts whenever you choose.",
   },
   {
     title: "Right to Erasure (Forget Me)",
