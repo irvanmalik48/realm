@@ -81,7 +81,7 @@ const USER_RIGHTS: PolicyItem[] = [
   {
     title: "Right to Erasure (Forget Me)",
     description:
-      "You can delete your account permanently via the settings panel. Deletion is instantaneous and purges your authentication records and session tokens.",
+      "You can delete your account permanently in Realm Accounts (accounts.irvanma.eu.org). Deletion is immediate and removes your profile, uploaded profile picture, connected accounts, sessions, reactions, pastes, and comments together with the replies to them.",
   },
 ];
 
