@@ -11,7 +11,7 @@ type HeaderReader = Pick<Headers, "get">;
  * itself and overwrites whatever the client sent. Other headers (cf-connecting-ip and the
  * like) are not read, because anyone can send those.
  */
-function visitorIp(headers: HeaderReader): string | null {
+export function visitorIp(headers: HeaderReader): string | null {
   for (const name of ["x-vercel-forwarded-for", "x-real-ip"]) {
     const address = headers.get(name)?.split(",")[0]?.trim();
     if (address && isIP(address)) return address;
