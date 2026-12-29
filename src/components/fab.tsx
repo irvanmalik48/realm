@@ -27,6 +27,7 @@ import Hero from "@/assets/img/fab-hero.png";
 import performanceModeAtom from "@/lib/atoms/performance-mode";
 import { useAtom } from "jotai";
 import { useAuth } from "@/hooks/use-auth";
+import { ACCOUNT_URL } from "@/lib/accounts-url";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { toast } from "@/hooks/use-toast";
 
@@ -238,10 +239,9 @@ export function FAB() {
 
           {user ? (
             <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-background hover:bg-secondary/40 transition-colors">
-              <Link
-                href="/settings"
-                prefetch={true}
-                onClick={() => setOpen(false)}
+              <a
+                href={ACCOUNT_URL}
+                title="Manage account"
                 className="flex items-center gap-2.5 min-w-0 flex-1 group cursor-pointer"
               >
                 <Avatar className="size-7 border border-border shrink-0">
@@ -263,7 +263,7 @@ export function FAB() {
                     @{user.username}
                   </span>
                 </div>
-              </Link>
+              </a>
               <button
                 type="button"
                 onClick={async () => {
