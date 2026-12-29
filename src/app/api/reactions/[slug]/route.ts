@@ -30,7 +30,11 @@ export async function GET(
 
   try {
     const client = getReactionClient();
-    const metadata = createMetadata({ token, ip: clientIp(req.headers) });
+    const metadata = createMetadata({
+      token,
+      ip: clientIp(req.headers),
+      visitor: req.headers,
+    });
 
     const data = await promisifyUnary<
       { slug: string },
@@ -110,7 +114,11 @@ export async function POST(
     if (!body) return badBodyResponse();
 
     const client = getReactionClient();
-    const metadata = createMetadata({ token, ip: clientIp(req.headers) });
+    const metadata = createMetadata({
+      token,
+      ip: clientIp(req.headers),
+      visitor: req.headers,
+    });
 
     const data = await promisifyUnary<
       { slug: string; reaction: string },
