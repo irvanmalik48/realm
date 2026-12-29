@@ -4,6 +4,11 @@ import * as client from "openid-client";
 import { env } from "@/env";
 import { getApiBase } from "@/lib/auth/backend";
 import type { Session } from "@/lib/auth/session";
+import {
+  isPrivateChannel,
+  type Visitor,
+  visitorHeaders,
+} from "@/lib/security/visitor";
 
 // How long an expired session survives failed refreshes, e.g. while realm-api restarts
 const OUTAGE_GRACE_MS = 10 * 60_000;
@@ -48,6 +53,37 @@ export function oidcConfig(): Promise<client.Configuration> {
   return configPromise;
 }
 
+/**
+ * The same configuration for a token request made for one visitor. It is a copy, so the
+ * visitor's address cannot end up on somebody else's request.
+ */
+export async function oidcConfigFor(
+  visitor: Visitor,
+): Promise<client.Configuration> {
+  const shared = await oidcConfig();
+  const config = new client.Configuration(
+    shared.serverMetadata(),
+    env.SITE_CLIENT_ID,
+    { id_token_signed_response_alg: "EdDSA" },
+    client.ClientSecretBasic(env.SITE_CLIENT_SECRET),
+  );
+  const issuer = new URL(issuerUrl());
+  if (issuer.protocol === "http:") client.allowInsecureRequests(config);
+  if (isPrivateChannel(issuer)) {
+    const extra = visitorHeaders(visitor);
+    // openid-client never follows redirects on these requests
+    config[client.customFetch] = (url, options) =>
+      fetch(url, {
+        ...options,
+        headers:
+          new URL(url).origin === issuer.origin
+            ? { ...options.headers, ...extra }
+            : options.headers,
+      } as RequestInit);
+  }
+  return config;
+}
+
 export const redirectUri = () => `${appUrl()}/auth/callback`;
 /** Where realm-api sends the browser after signing out. */
 export const signedOutUri = () => `${appUrl()}/`;
@@ -77,11 +113,12 @@ export function sessionFromTokens(
  */
 export async function refreshSession(
   session: Session,
+  visitor: Visitor,
 ): Promise<Session | null> {
   if (!session.refreshToken) return null;
   try {
     const tokens = await client.refreshTokenGrant(
-      await oidcConfig(),
+      await oidcConfigFor(visitor),
       session.refreshToken,
     );
     return sessionFromTokens(tokens, session);
