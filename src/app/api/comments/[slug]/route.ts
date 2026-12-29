@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCommentClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
-import { formatGrpcError } from "@/lib/grpc/errors";
+import { grpcErrorResponse } from "@/lib/grpc/errors";
+import {
+  badBodyResponse,
+  crossOriginResponse,
+  isCrossOrigin,
+  limited,
+  readJson,
+} from "@/lib/security/request";
+
+const MAX_BODY_BYTES = 16 * 1024;
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  const refused = limited("comments-read", req, 120);
+  if (refused) return refused;
+
   const { slug } = await params;
   if (!slug) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
@@ -35,8 +47,7 @@ export async function GET(
       comments: data.comments || [],
     });
   } catch (err: unknown) {
-    const { message, status } = formatGrpcError(err);
-    return NextResponse.json({ error: message }, { status });
+    return grpcErrorResponse(err);
   }
 }
 
@@ -44,13 +55,16 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (isCrossOrigin(req)) return crossOriginResponse();
+  const refused = limited("comments-write", req, 10);
+  if (refused) return refused;
+
   const { slug } = await params;
   if (!slug) {
     return NextResponse.json({ error: "Missing slug" }, { status: 400 });
   }
 
   try {
-    const body = await req.json();
     const token =
       req.cookies.get("realm_auth_token")?.value ||
       req.headers.get("authorization")?.replace("Bearer ", "");
@@ -61,6 +75,9 @@ export async function POST(
         { status: 401 },
       );
     }
+
+    const body = await readJson(req, MAX_BODY_BYTES);
+    if (!body) return badBodyResponse();
 
     const client = getCommentClient();
     const metadata = createMetadata({ token });
@@ -73,8 +90,11 @@ export async function POST(
       "CreateComment",
       {
         slug,
-        content: body.content || "",
-        parent_id: body.parent_id || undefined,
+        content: typeof body.content === "string" ? body.content : "",
+        parent_id:
+          typeof body.parent_id === "string" && body.parent_id
+            ? body.parent_id
+            : undefined,
       },
       metadata
     );
@@ -87,8 +107,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (err: unknown) {
-    const { message, status } = formatGrpcError(err);
-    return NextResponse.json({ error: message }, { status });
+    return grpcErrorResponse(err);
   }
 }
 
