@@ -1,32 +1,24 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getImageMetadata } from "@/lib/media/image-metadata";
+import { type NextRequest, NextResponse } from "next/server";
+import {
+  getImageMetadata,
+  ImageLimitError,
+  ImageRequestError,
+} from "@/lib/media/image-metadata";
+import { limited, readJson } from "@/lib/security/request";
 
-export async function POST(req: NextRequest) {
+const MAX_BODY_BYTES = 8 * 1024;
+const MAX_URL_LENGTH = 2048;
+
+async function respond(url: unknown) {
+  if (typeof url !== "string" || !url.trim() || url.length > MAX_URL_LENGTH) {
+    return NextResponse.json(
+      { error: "Image URL is required. Provide 'url' in JSON body or as a query parameter." },
+      { status: 400 },
+    );
+  }
+
   try {
-    let url: string | undefined;
-
-    const contentType = req.headers.get("content-type") || "";
-    if (contentType.includes("application/json")) {
-      const body = await req.json().catch(() => ({}));
-      url = body?.url;
-    } else if (contentType.includes("multipart/form-data") || contentType.includes("application/x-www-form-urlencoded")) {
-      const formData = await req.formData().catch(() => null);
-      url = (formData?.get("url") as string) || undefined;
-    }
-
-    if (!url) {
-      url = req.nextUrl.searchParams.get("url") || undefined;
-    }
-
-    if (!url || typeof url !== "string" || url.trim() === "") {
-      return NextResponse.json(
-        { error: "Image URL is required. Provide 'url' in JSON body or as a query parameter." },
-        { status: 400 },
-      );
-    }
-
     const metadata = await getImageMetadata(url);
-
     return NextResponse.json(
       {
         status: "success",
@@ -41,41 +33,33 @@ export async function POST(req: NextRequest) {
       },
     );
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to process image metadata";
-    const status = message.includes("forbidden") || message.includes("invalid") || message.includes("required") ? 400 : 502;
-    return NextResponse.json({ error: message }, { status });
+    if (error instanceof ImageLimitError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 429, headers: { "Retry-After": String(error.retryAfter) } },
+      );
+    }
+    if (error instanceof ImageRequestError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json(
+      { error: "Failed to process image metadata" },
+      { status: 502 },
+    );
   }
 }
 
+export async function POST(req: NextRequest) {
+  const refused = limited("image-metadata", req, 60);
+  if (refused) return refused;
+
+  const body = await readJson(req, MAX_BODY_BYTES);
+  return respond(body?.url || req.nextUrl.searchParams.get("url"));
+}
+
 export async function GET(req: NextRequest) {
-  try {
-    const url = req.nextUrl.searchParams.get("url");
+  const refused = limited("image-metadata", req, 60);
+  if (refused) return refused;
 
-    if (!url || url.trim() === "") {
-      return NextResponse.json(
-        { error: "Image URL is required as '?url=https://...' query parameter." },
-        { status: 400 },
-      );
-    }
-
-    const metadata = await getImageMetadata(url);
-
-    return NextResponse.json(
-      {
-        status: "success",
-        ...metadata,
-        data: metadata,
-      },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
-        },
-      },
-    );
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Failed to process image metadata";
-    const status = message.includes("forbidden") || message.includes("invalid") || message.includes("required") ? 400 : 502;
-    return NextResponse.json({ error: message }, { status });
-  }
+  return respond(req.nextUrl.searchParams.get("url"));
 }
