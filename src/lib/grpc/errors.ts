@@ -1,4 +1,5 @@
-import { status as grpcStatus } from "@grpc/grpc-js";
+import { status as grpcStatus, type Metadata } from "@grpc/grpc-js";
+import { NextResponse } from "next/server";
 
 export function grpcStatusToHttpStatus(code?: number): number {
   switch (code) {
@@ -34,15 +35,36 @@ export interface GrpcErrorLike {
   code?: number;
   details?: string;
   message?: string;
+  metadata?: Metadata;
 }
 
 export function formatGrpcError(err: unknown): { message: string; status: number } {
   const e = err as GrpcErrorLike | undefined;
   const httpStatus = grpcStatusToHttpStatus(e?.code);
-  // The raw text names internal addresses, which helps nobody outside
-  const message =
-    e?.code === grpcStatus.UNAVAILABLE
-      ? "Service is unavailable right now. Try again in a moment."
-      : e?.details || e?.message || "Internal server error";
+  // The raw text of server faults can name internal addresses, which helps nobody outside
+  let message = "Internal server error";
+  if (httpStatus === 503 || httpStatus === 504) {
+    message = "Service is unavailable right now. Try again in a moment.";
+  } else if (httpStatus < 500 && e?.details) {
+    message = e.details;
+  }
   return { message, status: httpStatus };
+}
+
+/** The error as a JSON response, with realm-api's retry-after when a limit was hit. */
+export function grpcErrorResponse(err: unknown): NextResponse {
+  const { message, status } = formatGrpcError(err);
+  const retryAfter = String(
+    (err as GrpcErrorLike | undefined)?.metadata?.get("retry-after")[0] ?? "",
+  );
+  return NextResponse.json(
+    { error: message },
+    {
+      status,
+      headers:
+        status === 429 && /^\d{1,6}$/.test(retryAfter)
+          ? { "Retry-After": retryAfter }
+          : undefined,
+    },
+  );
 }
