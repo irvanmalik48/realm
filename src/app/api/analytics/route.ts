@@ -1,54 +1,53 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { env } from "@/env";
+import { z } from "zod";
+import { getApiBase } from "@/lib/auth/backend";
+import {
+  badBodyResponse,
+  clientIp,
+  crossOriginResponse,
+  isCrossOrigin,
+  limited,
+  readJson,
+} from "@/lib/security/request";
 
-function getBackendUrl(): string {
-  return (
-    env.API_URL ||
-    env.NEXT_PUBLIC_API_URL ||
-    process.env.API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://localhost:8080"
-  );
-}
+const MAX_BODY_BYTES = 8 * 1024;
+
+const text = (max: number) =>
+  z
+    .string()
+    .transform((value) => value.slice(0, max))
+    .optional();
+
+// Only what the tracker sends; the site and the address come from the request itself
+const eventSchema = z.object({
+  path: z.string().startsWith("/").transform((value) => value.slice(0, 2048)),
+  title: text(512),
+  post_slug: text(256),
+  referrer: text(2048),
+  screen_resolution: text(32),
+  session_id: text(64),
+});
 
 export async function POST(req: NextRequest) {
+  if (isCrossOrigin(req)) return crossOriginResponse();
+  const refused = limited("analytics", req, 120);
+  if (refused) return refused;
+
+  const event = eventSchema.safeParse(await readJson(req, MAX_BODY_BYTES));
+  if (!event.success) return badBodyResponse();
+
   try {
-    const body = await req.json();
-    const backendUrl = getBackendUrl();
-    const country =
-      req.headers.get("cf-ipcountry") ||
-      req.headers.get("x-country-code") ||
-      "";
+    const site = (req.headers.get("host") || req.nextUrl.hostname).split(":")[0];
 
-    const host =
-      req.headers.get("x-forwarded-host") ||
-      req.headers.get("host") ||
-      req.nextUrl.hostname ||
-      "";
-    const siteDomain =
-      body.site || (host ? host.split(",")[0].trim().split(":")[0] : "");
-
-    const payload = {
-      ...body,
-      site: siteDomain,
-      country_code:
-        body.country_code || (country && country !== "XX" ? country : undefined),
-    };
-
-    const forwardRes = await fetch(`${backendUrl}/v1/analytics/events`, {
+    const forwardRes = await fetch(`${getApiBase()}/v1/analytics/events`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "User-Agent": req.headers.get("user-agent") || "",
-        "X-Forwarded-For":
-          req.headers.get("x-forwarded-for") ||
-          req.headers.get("x-real-ip") ||
-          "",
-        "CF-IPCountry": country,
-        "X-Country-Code": country,
-        "X-Site": siteDomain,
+        "User-Agent": (req.headers.get("user-agent") || "").slice(0, 512),
+        "X-Forwarded-For": clientIp(req.headers),
+        "X-Site": site,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...event.data, site }),
       // Bound how long a slow backend can hold this request and its socket.
       signal: AbortSignal.timeout(5000),
     });
@@ -56,9 +55,13 @@ export async function POST(req: NextRequest) {
     if (!forwardRes.ok) {
       // Release the upstream connection; an unread body keeps the socket busy until GC.
       await forwardRes.body?.cancel().catch(() => {});
+      const retryAfter = forwardRes.headers.get("retry-after");
       return NextResponse.json(
         { error: "Failed to forward analytics event" },
-        { status: forwardRes.status },
+        {
+          status: forwardRes.status,
+          headers: retryAfter ? { "Retry-After": retryAfter } : undefined,
+        },
       );
     }
 
@@ -67,7 +70,7 @@ export async function POST(req: NextRequest) {
       status: forwardRes.status,
     });
   } catch (err) {
-    console.error("Error logging analytics event in realm-reference:", err);
+    console.error("Error logging analytics event:", err);
     return NextResponse.json(
       { error: "Failed to record analytics event" },
       { status: 500 },
