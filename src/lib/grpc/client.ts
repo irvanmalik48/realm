@@ -114,13 +114,6 @@ export function getLastFMClient() {
   return cachedClients.lastfm;
 }
 
-export function getStorageClient() {
-  if (!cachedClients.storage) {
-    cachedClients.storage = createClient("storage.proto", "StorageService");
-  }
-  return cachedClients.storage;
-}
-
 export function getReactionClient() {
   if (!cachedClients.reaction) {
     cachedClients.reaction = createClient("reaction.proto", "ReactionService");
