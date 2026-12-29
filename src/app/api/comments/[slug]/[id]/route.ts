@@ -40,7 +40,7 @@ export async function PATCH(
     if (!body) return badBodyResponse();
 
     const client = getCommentClient();
-    const metadata = createMetadata({ token });
+    const metadata = createMetadata({ token, visitor: req.headers });
 
     const data = await promisifyUnary<
       { id: string; content: string },
@@ -90,7 +90,7 @@ export async function DELETE(
     }
 
     const client = getCommentClient();
-    const metadata = createMetadata({ token });
+    const metadata = createMetadata({ token, visitor: req.headers });
 
     const data = await promisifyUnary<
       { id: string },
