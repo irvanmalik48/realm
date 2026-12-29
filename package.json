@@ -37,7 +37,6 @@
     "openid-client": "^6.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-easy-crop": "^6.3.0",
     "react-markdown": "^10.1.0",
     "reading-time-estimator": "^2.15.0",
     "rehype-autolink-headings": "^7.1.0",
