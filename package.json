@@ -72,7 +72,6 @@
     "@typescript-eslint/parser": "^8.77.0",
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
-    "eslint-plugin-react-compiler": "19.1.0-rc.2",
     "eslint-plugin-regexp": "^3.3.3",
     "knip": "^6.58.0",
     "oxlint": "^1.99.0",
