@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const client = getAuthClient();
-    const metadata = createMetadata({ token });
+    const metadata = createMetadata({ token, visitor: req.headers });
     const data = await promisifyUnary<Record<string, never>, { user?: unknown }>(
       client,
       "GetProfile",
