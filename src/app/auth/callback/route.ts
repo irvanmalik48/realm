@@ -18,8 +18,13 @@ import {
   seal,
   unseal,
 } from "@/lib/auth/session";
+import { limited } from "@/lib/security/request";
 
 export async function GET(request: NextRequest) {
+  // Each attempt costs a token request at realm-api
+  const refused = limited("sign-in-callback", request, 20);
+  if (refused) return refused;
+
   const flow = await unseal<LoginFlow>(request.cookies.get(FLOW_COOKIE)?.value);
   if (!flow) {
     return NextResponse.redirect(new URL("/auth/sign-in", appUrl()));
