@@ -53,7 +53,7 @@ export async function submitContactFormAction(payload: ContactPayload): Promise<
     const { name, email, subject, message, _gotcha } = parsed.data;
 
     const client = getContactClient();
-    const metadata = createMetadata({ ip, userAgent });
+    const metadata = createMetadata({ ip, userAgent, visitor: headersList });
     const res = await promisifyUnary<{
       name: string;
       email: string;
