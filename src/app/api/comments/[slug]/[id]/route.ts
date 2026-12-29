@@ -1,18 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCommentClient, promisifyUnary, createMetadata } from "@/lib/grpc/client";
-import { formatGrpcError } from "@/lib/grpc/errors";
+import { grpcErrorResponse } from "@/lib/grpc/errors";
+import {
+  badBodyResponse,
+  crossOriginResponse,
+  isCrossOrigin,
+  limited,
+  readJson,
+} from "@/lib/security/request";
+
+const MAX_BODY_BYTES = 16 * 1024;
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string; id: string }> },
 ) {
+  if (isCrossOrigin(req)) return crossOriginResponse();
+  const refused = limited("comments-write", req, 10);
+  if (refused) return refused;
+
   const { slug, id } = await params;
   if (!slug || !id) {
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
   }
 
   try {
-    const body = await req.json();
     const token =
       req.cookies.get("realm_auth_token")?.value ||
       req.headers.get("authorization")?.replace("Bearer ", "");
@@ -23,6 +35,9 @@ export async function PATCH(
         { status: 401 },
       );
     }
+
+    const body = await readJson(req, MAX_BODY_BYTES);
+    if (!body) return badBodyResponse();
 
     const client = getCommentClient();
     const metadata = createMetadata({ token });
@@ -35,7 +50,7 @@ export async function PATCH(
       "UpdateComment",
       {
         id,
-        content: body.content || "",
+        content: typeof body.content === "string" ? body.content : "",
       },
       metadata
     );
@@ -45,8 +60,7 @@ export async function PATCH(
       comment: data.comment,
     });
   } catch (err: unknown) {
-    const { message, status } = formatGrpcError(err);
-    return NextResponse.json({ error: message }, { status });
+    return grpcErrorResponse(err);
   }
 }
 
@@ -54,6 +68,10 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string; id: string }> },
 ) {
+  if (isCrossOrigin(req)) return crossOriginResponse();
+  const refused = limited("comments-write", req, 10);
+  if (refused) return refused;
+
   const { slug, id } = await params;
   if (!slug || !id) {
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
@@ -89,8 +107,7 @@ export async function DELETE(
       message: data.message || "Comment deleted",
     });
   } catch (err: unknown) {
-    const { message, status } = formatGrpcError(err);
-    return NextResponse.json({ error: message }, { status });
+    return grpcErrorResponse(err);
   }
 }
 
