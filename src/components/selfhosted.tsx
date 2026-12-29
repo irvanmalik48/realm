@@ -1,13 +1,6 @@
 import { env } from "@/env";
 import { cn } from "@/lib/utils";
-import {
-  FileCode2,
-  Film,
-  GitFork,
-  HardDrive,
-  Link,
-  LucideProps,
-} from "lucide-react";
+import { FileCode2, KeyRound, Link, LucideProps } from "lucide-react";
 import { ForwardRefExoticComponent, RefAttributes } from "react";
 
 export function SelfHostItem(props: {
@@ -17,7 +10,6 @@ export function SelfHostItem(props: {
   title: string;
   url: string;
   sr: string;
-  badge?: string;
   isLast?: boolean;
 }) {
   return (
@@ -30,11 +22,6 @@ export function SelfHostItem(props: {
       >
         <props.icon className="size-5 text-muted-foreground" />
         <span className="font-medium text-sm text-foreground">{props.title}</span>
-        {props.badge && (
-          <span className="text-3xs uppercase font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-            {props.badge}
-          </span>
-        )}
       </div>
       <a
         className={cn(
@@ -55,29 +42,16 @@ export function SelfHostItem(props: {
 
 const selfHostItems = [
   {
+    icon: KeyRound,
+    title: "Accounts",
+    url: "https://accounts.irvanma.eu.org",
+    sr: "Visit Accounts",
+  },
+  {
     icon: FileCode2,
-    title: "Rustbin",
+    title: "Pastebin",
     url: "https://bin.irvanma.eu.org",
-    sr: "Visit Rustbin",
-  },
-  {
-    icon: Film,
-    title: "Jellyfin",
-    url: "https://fin.irvanma.eu.org",
-    sr: "Visit Jellyfin",
-  },
-  {
-    icon: GitFork,
-    title: "Forgejo",
-    url: "https://git.irvanma.eu.org",
-    sr: "Visit Forgejo",
-  },
-  {
-    icon: HardDrive,
-    title: "Stash",
-    url: "https://stash.irvanma.eu.org",
-    badge: "TBD",
-    sr: "Visit Stash",
+    sr: "Visit Pastebin",
   },
 ];
 
