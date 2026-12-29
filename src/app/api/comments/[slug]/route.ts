@@ -29,7 +29,7 @@ export async function GET(
 
   try {
     const client = getCommentClient();
-    const metadata = createMetadata({ token });
+    const metadata = createMetadata({ token, visitor: req.headers });
 
     const data = await promisifyUnary<
       { slug: string },
@@ -80,7 +80,7 @@ export async function POST(
     if (!body) return badBodyResponse();
 
     const client = getCommentClient();
-    const metadata = createMetadata({ token });
+    const metadata = createMetadata({ token, visitor: req.headers });
 
     const data = await promisifyUnary<
       { slug: string; content: string; parent_id?: string },
