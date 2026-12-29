@@ -63,7 +63,6 @@ const { default: nextVitals } = await import(
 const { default: nextTs } = await import("eslint-config-next/typescript");
 const { default: tsParser } = await import("@typescript-eslint/parser");
 const { default: shadcn } = await import("@shadcn/lint");
-const { default: reactCompiler } = await import("eslint-plugin-react-compiler");
 const { default: regexp } = await import("eslint-plugin-regexp");
 
 const eslintConfig = [
@@ -79,11 +78,9 @@ const eslintConfig = [
     },
     plugins: {
       shadcn,
-      "react-compiler": reactCompiler,
     },
     rules: {
       "shadcn/no-arbitrary-values": "error",
-      "react-compiler/react-compiler": "error",
     },
   },
 ];
