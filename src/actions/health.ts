@@ -1,5 +1,7 @@
 "use server";
 
+import { headers } from "next/headers";
+
 export interface HealthData {
   status: "healthy" | "degraded" | "unhealthy";
   service: string;
@@ -22,7 +24,7 @@ export async function getHealthStatusAction(): Promise<HealthResult> {
 
   try {
     const client = getHealthClient();
-    const metadata = createMetadata();
+    const metadata = createMetadata({ visitor: await headers() });
     const res = await promisifyUnary<
       Record<string, never>,
       Partial<HealthData> & { uptime_seconds?: string | number }
