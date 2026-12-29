@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import * as client from "openid-client";
 import {
   appUrl,
-  oidcConfig,
+  oidcConfigFor,
   redirectUri,
   sessionFromTokens,
 } from "@/lib/auth/oidc";
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   let session: Session;
   try {
     const tokens = await client.authorizationCodeGrant(
-      await oidcConfig(),
+      await oidcConfigFor(request.headers),
       current,
       {
         pkceCodeVerifier: flow.codeVerifier,
