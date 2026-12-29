@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { ImageComponent } from "@/components/image";
-import { Settings, Search, Sliders, PlayCircle, MousePointer, Activity, User, X } from "lucide-react";
+import { Settings, Search, Sliders, PlayCircle, MousePointer, Activity, ArrowUpRight, X } from "lucide-react";
 import CuteImage from "@/assets/img/awoocon.jpg";
 import dynamic from "next/dynamic";
-import { ProfileSettingsSkeleton } from "@/components/profile-settings";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ACCOUNT_URL } from "@/lib/accounts-url";
 
 const ToggleSkeleton = () => (
   <div className="w-full text-sm text-muted-foreground px-5 py-4 flex items-center justify-between">
@@ -18,10 +18,6 @@ const ToggleSkeleton = () => (
   </div>
 );
 
-const ProfileSettings = dynamic(
-  () => import("@/components/profile-settings").then((m) => m.ProfileSettings),
-  { ssr: false, loading: () => <ProfileSettingsSkeleton /> }
-);
 const PerformanceModeToggle = dynamic(
   () => import("@/components/performance-mode-toggle").then((m) => m.PerformanceModeToggle),
   { ssr: false, loading: () => <ToggleSkeleton /> }
@@ -46,7 +42,6 @@ interface Category {
 }
 
 const categories: Category[] = [
-  { id: "profile", label: "Profile", icon: User },
   { id: "performance", label: "Performance", icon: Activity },
   { id: "behavior", label: "Behavior", icon: PlayCircle },
   { id: "scrolling", label: "Scrolling", icon: Sliders },
@@ -55,20 +50,12 @@ const categories: Category[] = [
 
 export function SettingsClientPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("profile");
+  const [activeCategory, setActiveCategory] = useState("performance");
 
   const matchQuery = (text: string) => {
     if (!searchQuery) return true;
     return text.toLowerCase().includes(searchQuery.toLowerCase());
   };
-
-  const hasProfileMatch = matchQuery("Profile") ||
-    matchQuery("Account") ||
-    matchQuery("User") ||
-    matchQuery("Full Name") ||
-    matchQuery("Email") ||
-    matchQuery("Username") ||
-    matchQuery("Avatar");
 
   const hasPerformanceMatch = matchQuery("Performance Mode") || 
     matchQuery("Turn off unneccessary effects to improve performance on lower-end devices.") ||
@@ -93,14 +80,12 @@ export function SettingsClientPage() {
     matchQuery("custom cursor cursor orb mouse pointer follow-up speed speed latency hover scale cursor hover hover size pointer size leading orb trail size trailing orb");
 
   const hasMatch = useCallback((id: string) => {
-    if (id === "profile") return hasProfileMatch;
     if (id === "performance") return hasPerformanceMatch;
     if (id === "behavior") return hasBehaviorMatch;
     if (id === "scrolling") return hasScrollingMatch;
     if (id === "cursor") return hasCursorMatch;
     return true;
   }, [
-    hasProfileMatch,
     hasPerformanceMatch,
     hasBehaviorMatch,
     hasScrollingMatch,
@@ -108,7 +93,6 @@ export function SettingsClientPage() {
   ]);
 
   const totalMatches =
-    (hasProfileMatch ? 1 : 0) +
     (hasPerformanceMatch ? 1 : 0) +
     (hasBehaviorMatch ? 1 : 0) +
     (hasScrollingMatch ? 1 : 0) +
@@ -249,9 +233,6 @@ export function SettingsClientPage() {
                       <span>{cat.label} Settings</span>
                     </h2>
                     <div className="w-full divide-y divide-border/50 bg-background">
-                      {cat.id === "profile" && (
-                        <ProfileSettings searchQuery={searchQuery} />
-                      )}
                       {cat.id === "performance" && (
                         <PerformanceModeToggle searchQuery={searchQuery} />
                       )}
@@ -269,6 +250,17 @@ export function SettingsClientPage() {
                 );
               })
             )}
+            <p className="px-1 text-sm text-muted-foreground">
+              These settings are kept in this browser. Your name, picture, password and sign-in methods are in{" "}
+              <a
+                href={ACCOUNT_URL}
+                className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-4 hover:underline"
+              >
+                Realm Accounts
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </a>
+              .
+            </p>
           </div>
         </div>
       </div>
