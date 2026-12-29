@@ -62,6 +62,12 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      // Accounts are created at Realm Accounts, from its sign-in page
+      { source: "/register", destination: "/login", permanent: false },
+    ];
+  },
   async rewrites() {
     const backendUrl =
       process.env.API_URL ||
