@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
+import { isOptimizable } from "@/lib/image-hosts";
 import {
   Camera,
   ExternalLink,
@@ -360,6 +361,7 @@ export function MarkdownImage({
             placeholder={blurDataURL ? "blur" : "empty"}
             blurDataURL={blurDataURL}
             priority={priority}
+            unoptimized={!isOptimizable(src)}
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 850px"
             className={cn(
               "block max-w-full h-auto m-0 rounded-xl object-contain transition-transform duration-500 ease-out group-hover/img:scale-105",
