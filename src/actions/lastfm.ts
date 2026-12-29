@@ -21,7 +21,7 @@ export async function getRecentTracksAction(username: string, limit: number = 8)
   if (await refuse(username)) return parseSongs(null, "large");
 
   const client = getLastFMClient();
-  const metadata = createMetadata();
+  const metadata = createMetadata({ visitor: await headers() });
 
   try {
     const res = await promisifyUnary<
@@ -52,7 +52,7 @@ export async function getUserInfoAction(username: string) {
   if (await refuse(username)) return parseUser(null, "large");
 
   const client = getLastFMClient();
-  const metadata = createMetadata();
+  const metadata = createMetadata({ visitor: await headers() });
 
   try {
     const res = await promisifyUnary<
