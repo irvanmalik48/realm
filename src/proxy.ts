@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
   let current = session;
   let sealed: string | null = null;
   if (session.accessTokenExpiresAt - Date.now() <= REFRESH_MARGIN_MS) {
-    const refreshed = await refreshSession(session);
+    const refreshed = await refreshSession(session, request.headers);
     if (!refreshed) {
       request.cookies.delete(SESSION_COOKIE);
       request.cookies.delete(ACCESS_COOKIE);
