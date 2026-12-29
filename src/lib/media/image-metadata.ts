@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import sharp from "sharp";
 import { encode } from "blurhash";
+import { isPrivateChannel, type Visitor, visitorHeaders } from "@/lib/security/visitor";
 import { ForbiddenAddressError, fetchPublic } from "@/lib/security/remote-fetch";
 
 export interface ImageMetadata {
@@ -129,7 +130,10 @@ export async function processImageBuffer(
  * Resolves an image URL or local path, attempts Go realm-api proxying when applicable,
  * and falls back gracefully to local Sharp/Blurhash computation.
  */
-export async function getImageMetadata(rawUrl: string): Promise<ImageMetadata> {
+export async function getImageMetadata(
+  rawUrl: string,
+  visitor: Visitor,
+): Promise<ImageMetadata> {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
     throw new ImageRequestError("Image URL is required");
@@ -164,10 +168,17 @@ export async function getImageMetadata(rawUrl: string): Promise<ImageMetadata> {
     "http://127.0.0.1:8080";
 
   try {
-    const backendEndpoint = `${backendApiUrl.replace(/\/+$/, "")}/v1/storage/image-metadata`;
+    const backendEndpoint = new URL(
+      `${backendApiUrl.replace(/\/+$/, "")}/v1/storage/image-metadata`,
+    );
     const backendResponse = await fetch(backendEndpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // The client login must not follow a redirect to another host
+      redirect: "manual",
+      headers: {
+        "Content-Type": "application/json",
+        ...(isPrivateChannel(backendEndpoint) ? visitorHeaders(visitor) : {}),
+      },
       body: JSON.stringify({ url: trimmed }),
       signal: AbortSignal.timeout(3000), // 3s timeout for backend
     });
