@@ -3,6 +3,7 @@ import path from "path";
 import * as grpc from "@grpc/grpc-js";
 import * as protoLoader from "@grpc/proto-loader";
 import { env } from "@/env";
+import { type Visitor, visitorHeaders } from "@/lib/security/visitor";
 
 export function getGrpcTarget(): string {
   if (env.GRPC_API_URL) return env.GRPC_API_URL;
@@ -53,6 +54,28 @@ interface ProtoPackage {
   };
 }
 
+function isSecureTarget(target: string): boolean {
+  return (
+    target.startsWith("https://") ||
+    target.endsWith(":443") ||
+    (!target.includes(":") &&
+      !target.includes("localhost") &&
+      !target.includes("127.0.0.1") &&
+      !target.includes("realm-api"))
+  );
+}
+
+// The site's client secret must not cross the internet in the clear
+function isPrivateTarget(): boolean {
+  const target = getGrpcTarget().trim();
+  return (
+    isSecureTarget(target) ||
+    /^(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|\[::1\]|realm-api)(?::\d+)?$/.test(
+      target,
+    )
+  );
+}
+
 function createClient(protoFile: string, serviceName: string): DynamicGrpcClient {
   const filePath = path.join(/*turbopackIgnore: true*/ getProtoDir(), protoFile);
   const packageDef = protoLoader.loadSync(filePath, protoOptions);
@@ -62,13 +85,7 @@ function createClient(protoFile: string, serviceName: string): DynamicGrpcClient
     throw new Error(`Service ${serviceName} not found in ${protoFile}`);
   }
   const rawTarget = getGrpcTarget().trim();
-  const isSecure =
-    rawTarget.startsWith("https://") ||
-    rawTarget.endsWith(":443") ||
-    (!rawTarget.includes(":") &&
-      !rawTarget.includes("localhost") &&
-      !rawTarget.includes("127.0.0.1") &&
-      !rawTarget.includes("realm-api"));
+  const isSecure = isSecureTarget(rawTarget);
 
   const target = rawTarget.replace(/^https?:\/\//, "");
   const credentials = isSecure
@@ -133,6 +150,8 @@ export function createMetadata(options?: {
   apiToken?: string | null;
   ip?: string;
   userAgent?: string;
+  /** Set on calls made for one visitor, never on cached ones */
+  visitor?: Visitor;
 }): grpc.Metadata {
   const metadata = new grpc.Metadata();
   if (options?.token) {
@@ -145,6 +164,11 @@ export function createMetadata(options?: {
   }
   if (options?.userAgent) {
     metadata.set("user-agent", options.userAgent);
+  }
+  if (options?.visitor && isPrivateTarget()) {
+    for (const [name, value] of Object.entries(visitorHeaders(options.visitor))) {
+      metadata.set(name, value);
+    }
   }
   return metadata;
 }
