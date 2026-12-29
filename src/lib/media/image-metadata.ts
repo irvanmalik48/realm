@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import sharp from "sharp";
 import { encode } from "blurhash";
+import { ForbiddenAddressError, fetchPublic } from "@/lib/security/remote-fetch";
 
 export interface ImageMetadata {
   src: string;
@@ -20,33 +21,16 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024; // 15MB
 const MAX_DIMENSION = 4096;
 const MAX_PIXELS = 4096 * 4096; // 16.7 megapixels
 
-/**
- * Checks if a hostname or IP is a local/private network address (SSRF guard).
- */
-export function isPrivateOrLocalHost(hostname: string): boolean {
-  const normalized = hostname.toLowerCase().trim();
-  if (
-    normalized === "localhost" ||
-    normalized.endsWith(".local") ||
-    normalized.endsWith(".internal") ||
-    normalized === "0.0.0.0" ||
-    normalized === "::1" ||
-    normalized === "127.0.0.1"
-  ) {
-    return true;
-  }
+const PUBLIC_DIR = path.join(process.cwd(), "public");
 
-  // IPv4 regex checks for private / loopback / link-local ranges
-  const ipv4Match = normalized.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const [, a, b] = ipv4Match.map(Number);
-    if (a === 127 || a === 10 || a === 0) return true; // Loopback, 10.0.0.0/8, 0.0.0.0/8
-    if (a === 192 && b === 168) return true; // 192.168.0.0/16
-    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
-    if (a === 169 && b === 254) return true; // Link-local 169.254.0.0/16
-  }
+/** An error whose message is safe to show to the caller. */
+export class ImageRequestError extends Error {}
 
-  return false;
+/** realm-api's own limit was hit; the visitor should wait this many seconds. */
+export class ImageLimitError extends Error {
+  constructor(readonly retryAfter: number) {
+    super("Too many requests. Please try again later.");
+  }
 }
 
 /**
@@ -66,7 +50,7 @@ export async function processImageBuffer(
     );
   }
 
-  const imageInstance = sharp(buffer);
+  const imageInstance = sharp(buffer, { limitInputPixels: MAX_PIXELS });
   const meta = await imageInstance.metadata();
 
   const width = meta.width ?? 0;
@@ -148,33 +132,29 @@ export async function processImageBuffer(
 export async function getImageMetadata(rawUrl: string): Promise<ImageMetadata> {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
-    throw new Error("Image URL is required");
+    throw new ImageRequestError("Image URL is required");
   }
 
   // 1. Handle local static assets directly from public/ directory
   if (trimmed.startsWith("/") || !trimmed.startsWith("http")) {
-    const relativePath = trimmed.replace(/^\//, "");
-    const localFilePath = path.join(process.cwd(), "public", relativePath);
+    const localFilePath = path.join(PUBLIC_DIR, trimmed);
+    if (!localFilePath.startsWith(PUBLIC_DIR + path.sep)) {
+      throw new ImageRequestError("Image path is invalid");
+    }
 
     try {
       const fileBuffer = await fs.readFile(localFilePath);
       return await processImageBuffer(fileBuffer, trimmed);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      throw new Error(`Failed to load local asset ${trimmed}: ${message}`);
+      // The cause can name server paths, so it stays out of the message
+      throw new Error("Failed to load local image", { cause: err });
     }
   }
 
-  // 2. Validate external URL & SSRF
-  const parsed = new URL(trimmed);
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("Only http and https protocols are supported");
-  }
-
-  if (isPrivateOrLocalHost(parsed.hostname)) {
-    throw new Error(
-      `Access to private/local host ${parsed.hostname} is forbidden (SSRF protection)`,
-    );
+  // 2. Validate external URL (fetchPublic refuses private addresses)
+  const parsed = URL.parse(trimmed);
+  if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:")) {
+    throw new ImageRequestError("Image URL is invalid");
   }
 
   // 3. Attempt to fetch from backend Go realm-api if configured
@@ -192,6 +172,11 @@ export async function getImageMetadata(rawUrl: string): Promise<ImageMetadata> {
       signal: AbortSignal.timeout(3000), // 3s timeout for backend
     });
 
+    if (backendResponse.status === 429) {
+      throw new ImageLimitError(
+        Number.parseInt(backendResponse.headers.get("retry-after") ?? "", 10) || 60,
+      );
+    }
     if (backendResponse.ok) {
       const json = await backendResponse.json();
       const meta = json.data || json;
@@ -210,27 +195,28 @@ export async function getImageMetadata(rawUrl: string): Promise<ImageMetadata> {
         };
       }
     }
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof ImageLimitError) throw err;
     // Backend service not reachable or timed out; fall through to local Sharp processing
   }
 
   // 4. Fallback: Fetch directly from external CDN and process with Sharp
-  const remoteResponse = await fetch(trimmed, {
-    headers: {
-      "User-Agent": "Realm-Image-Bot/1.0 (+https://realm.irvanmalik48.com)",
-      Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
-    },
-    signal: AbortSignal.timeout(10000), // 10s timeout
-  });
-
-  if (!remoteResponse.ok) {
-    throw new Error(
-      `Failed to fetch image: server responded with HTTP ${remoteResponse.status}`,
-    );
+  let buffer: Buffer;
+  try {
+    buffer = await fetchPublic(parsed, {
+      headers: {
+        "User-Agent": "Realm-Image-Bot/1.0 (+https://realm.irvanmalik48.com)",
+        Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+      },
+      maxBytes: MAX_IMAGE_BYTES,
+      timeoutMs: 10_000,
+    });
+  } catch (err: unknown) {
+    if (err instanceof ForbiddenAddressError) {
+      throw new ImageRequestError("Image URL is not allowed");
+    }
+    throw err;
   }
-
-  const arrayBuffer = await remoteResponse.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
 
   return await processImageBuffer(buffer, trimmed);
 }
