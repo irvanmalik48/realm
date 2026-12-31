@@ -47,6 +47,11 @@ const DATA_COLLECTION_POINTS: PolicyItem[] = [
     description:
       "Images uploaded for user profiles are converted to modern WebP formats and compressed using Zstandard (zstd) on our private, self-hosted disk storage.",
   },
+  {
+    title: "Realm Notes",
+    description:
+      "Notes you write in Realm Notes (notes.irvanma.eu.org) are stored in our PostgreSQL database, and their pictures on our private disk storage. The app shows them only to you. They are not end-to-end encrypted, so the server can technically read them. Notes in the trash are deleted after 30 days, and pictures no note uses anymore after 7 days.",
+  },
 ];
 
 const THIRD_PARTY_INTEGRATIONS: PolicyItem[] = [
@@ -81,7 +86,7 @@ const USER_RIGHTS: PolicyItem[] = [
   {
     title: "Right to Erasure (Forget Me)",
     description:
-      "You can delete your account permanently in Realm Accounts (accounts.irvanma.eu.org). Deletion is immediate and removes your profile, uploaded profile picture, connected accounts, sessions, reactions, pastes, and comments together with the replies to them.",
+      "You can delete your account permanently in Realm Accounts (accounts.irvanma.eu.org). Deletion is immediate and removes your profile, uploaded profile picture, connected accounts, sessions, reactions, pastes, notes, and comments together with the replies to them. The files of pictures in your notes are removed within a few hours.",
   },
 ];
 
@@ -161,7 +166,7 @@ export default function PrivacyPolicyPage() {
               Data minimization, cryptographic safeguards, and user sovereignty in realm.
             </p>
             <p className="text-sm text-muted-foreground mb-4 text-center font-mono">
-              Effective: September 2026 | Revision 1.2
+              Effective: December 2026 | Revision 1.3
             </p>
           </header>
 
@@ -192,7 +197,7 @@ export default function PrivacyPolicyPage() {
 
             <section id="data-collection">
               <h2>02. Data Collection &amp; Purpose</h2>
-              <p>We process information exclusively across four touchpoints:</p>
+              <p>We process information exclusively across five touchpoints:</p>
               <ul>
                 {DATA_COLLECTION_POINTS.map((item) => (
                   <li key={item.title}>
