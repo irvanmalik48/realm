@@ -1,6 +1,6 @@
 import { env } from "@/env";
 import { cn } from "@/lib/utils";
-import { FileCode2, KeyRound, Link, LucideProps } from "lucide-react";
+import { FileCode2, KeyRound, Link, LucideProps, NotebookPen } from "lucide-react";
 import { ForwardRefExoticComponent, RefAttributes } from "react";
 
 export function SelfHostItem(props: {
@@ -52,6 +52,12 @@ const selfHostItems = [
     title: "Pastebin",
     url: "https://bin.irvanma.eu.org",
     sr: "Visit Pastebin",
+  },
+  {
+    icon: NotebookPen,
+    title: "Notes",
+    url: "https://notes.irvanma.eu.org",
+    sr: "Visit Notes",
   },
 ];
 
