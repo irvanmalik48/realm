@@ -185,14 +185,6 @@
   }
 }
 
-.blur {
-  filter: blur(5px);
-}
-
-.remove-blur {
-  filter: blur(0px);
-}
-
 div.remark-code-title {
   @apply text-sm text-muted-foreground bg-muted/50! dark:bg-muted/10! border border-border rounded-t-md px-5 py-2 font-mono;
 }
@@ -244,20 +236,32 @@ html.lenis, html.lenis body {
 
 /* View Transition Timing Variables */
 :root {
-  --duration-exit: 150ms;
-  --duration-enter: 210ms;
-  --duration-move: 400ms;
+  --duration-exit: 160ms;
+  --duration-enter: 240ms;
+  --duration-move: 320ms;
+  --ease-move: cubic-bezier(0.2, 0, 0, 1);
+  --slide-distance: clamp(20px, 5vw, 48px);
 }
 
 /* Shared Keyframes */
+/* Only opacity and position move. A phone can do both without drawing the page again,
+   which a blur would need for every frame */
 @keyframes fade {
-  from { filter: blur(3px); opacity: 0; }
-  to { filter: blur(0); opacity: 1; }
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes slide {
-  from { translate: var(--slide-offset); }
-  to { translate: 0; }
+  from {
+    translate: var(--slide-offset);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    translate: var(--slide-offset);
+  }
 }
 
 @keyframes slide-y {
@@ -265,83 +269,86 @@ html.lenis, html.lenis body {
   to { transform: translateY(0); }
 }
 
-/* Fade */
+/* Fade. Both at once, so that the screen is never empty between two pages */
 ::view-transition-old(.fade-out) {
-  animation: var(--duration-exit) ease-in both fade reverse;
+  animation: var(--duration-exit) linear both fade reverse;
 }
 ::view-transition-new(.fade-in) {
-  animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
+  animation: var(--duration-enter) ease-out both fade;
 }
 
 /* Slide (Vertical) */
 ::view-transition-old(.slide-down) {
   animation:
-    var(--duration-exit) ease-out both fade reverse,
+    var(--duration-exit) linear both fade reverse,
     var(--duration-exit) ease-out both slide-y reverse;
 }
 ::view-transition-new(.slide-up) {
   animation:
-    var(--duration-enter) ease-in var(--duration-exit) both fade,
-    var(--duration-move) ease-in both slide-y;
+    var(--duration-enter) ease-out both fade,
+    var(--duration-move) var(--ease-move) both slide-y;
 }
 
 /* Directional Navigation */
 ::view-transition-old(.nav-forward) {
-  --slide-offset: -60px;
+  --slide-offset: calc(-1 * var(--slide-distance));
   animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
+    var(--duration-exit) linear both fade reverse,
+    var(--duration-move) var(--ease-move) both slide-out;
 }
 ::view-transition-new(.nav-forward) {
-  --slide-offset: 60px;
+  --slide-offset: var(--slide-distance);
   animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
+    var(--duration-enter) ease-out both fade,
+    var(--duration-move) var(--ease-move) both slide;
 }
 
 ::view-transition-old(.nav-back) {
-  --slide-offset: 60px;
+  --slide-offset: var(--slide-distance);
   animation:
-    var(--duration-exit) ease-in both fade reverse,
-    var(--duration-move) ease-in-out both slide reverse;
+    var(--duration-exit) linear both fade reverse,
+    var(--duration-move) var(--ease-move) both slide-out;
 }
 ::view-transition-new(.nav-back) {
-  --slide-offset: -60px;
+  --slide-offset: calc(-1 * var(--slide-distance));
   animation:
-    var(--duration-enter) ease-out var(--duration-exit) both fade,
-    var(--duration-move) ease-in-out both slide;
+    var(--duration-enter) ease-out both fade,
+    var(--duration-move) var(--ease-move) both slide;
 }
 
 /* Shared Element Morph */
 ::view-transition-group(.morph) {
   animation-duration: var(--duration-move);
+  animation-timing-function: var(--ease-move);
+  z-index: 1;
 }
 
-::view-transition-image-pair(.morph) {
-  animation-name: via-blur;
-}
-
-@keyframes via-blur {
-  30% { filter: blur(3px); }
-}
-
-/* Titles that lead from a list to their page. Scaled by height, so the letters keep their
-   proportions when one box is wider than the other */
+/* Titles that lead from a list to their page. Scaled by width, so long ones that break into
+   lines stay about the size they are read at */
 ::view-transition-group(.title-morph) {
   animation-duration: var(--duration-move);
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-timing-function: var(--ease-move);
+  /* Above the next page, which may have a background of its own */
+  z-index: 1;
 }
 ::view-transition-old(.title-morph),
 ::view-transition-new(.title-morph) {
-  width: auto;
-  height: 100%;
+  width: 100%;
+  height: auto;
 }
-/* One after the other, because the two may break into lines differently */
 ::view-transition-old(.title-morph) {
-  animation: var(--duration-exit) ease-in both fade reverse;
+  animation: var(--duration-exit) linear both fade reverse;
 }
 ::view-transition-new(.title-morph) {
-  animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
+  animation: var(--duration-enter) ease-out both fade;
+}
+
+/* Blurred glass has to be drawn again for every frame that something moves behind it,
+   which is too much for an entry-level phone */
+@media (pointer: coarse) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: none;
+  }
 }
 
 .custom-cursor-pointer {
@@ -353,7 +360,8 @@ html.lenis, html.lenis body {
 
 /* Persistent Element Isolation */
 ::view-transition-group(site-navbar),
-::view-transition-group(site-footer),
+::view-transition-group(site-consent),
+::view-transition-group(site-toasts),
 ::view-transition-group(site-fab),
 ::view-transition-group(site-fab-scroll-top),
 ::view-transition-group(custom-cursor-pointer),
@@ -379,7 +387,8 @@ html.lenis, html.lenis body {
   filter: invert(1);
 }
 ::view-transition-old(site-navbar),
-::view-transition-old(site-footer),
+::view-transition-old(site-consent),
+::view-transition-old(site-toasts),
 ::view-transition-old(site-fab),
 ::view-transition-old(site-fab-scroll-top),
 ::view-transition-old(custom-cursor-pointer),
@@ -387,7 +396,8 @@ html.lenis, html.lenis body {
   display: none !important;
 }
 ::view-transition-new(site-navbar),
-::view-transition-new(site-footer),
+::view-transition-new(site-consent),
+::view-transition-new(site-toasts),
 ::view-transition-new(site-fab),
 ::view-transition-new(site-fab-scroll-top),
 ::view-transition-new(custom-cursor-pointer),
@@ -404,6 +414,12 @@ html.lenis, html.lenis body {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
+}
+
+/* The footer glides to where the next page ends, instead of appearing there at once */
+::view-transition-group(site-footer) {
+  animation-duration: var(--duration-move);
+  animation-timing-function: var(--ease-move);
 }
 
 /* Reduced Motion */
