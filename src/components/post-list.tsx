@@ -10,7 +10,8 @@ export function PostList() {
 
   return (
     <div className="w-full p-3.5 sm:p-5 flex flex-col gap-3.5 sm:gap-5">
-      <AnimatePresence mode="popLayout">
+      {/* The first cards come in with the page, not after it */}
+      <AnimatePresence mode="popLayout" initial={false}>
         {paginatedPosts.length > 0 ? (
           paginatedPosts.map((post) => (
             <PostCard
