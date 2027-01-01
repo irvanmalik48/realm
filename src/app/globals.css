@@ -267,7 +267,7 @@ html.lenis, html.lenis body {
 
 /* Fade */
 ::view-transition-old(.fade-out) {
-  animation: var(--duration-exit) ease-in fade reverse;
+  animation: var(--duration-exit) ease-in both fade reverse;
 }
 ::view-transition-new(.fade-in) {
   animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
@@ -325,17 +325,23 @@ html.lenis, html.lenis body {
   30% { filter: blur(3px); }
 }
 
-/* Text Morph */
-::view-transition-group(.text-morph) {
+/* Titles that lead from a list to their page. Scaled by height, so the letters keep their
+   proportions when one box is wider than the other */
+::view-transition-group(.title-morph) {
   animation-duration: var(--duration-move);
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
-::view-transition-old(.text-morph) {
-  display: none;
+::view-transition-old(.title-morph),
+::view-transition-new(.title-morph) {
+  width: auto;
+  height: 100%;
 }
-::view-transition-new(.text-morph) {
-  animation: none;
-  object-fit: none;
-  object-position: left top;
+/* One after the other, because the two may break into lines differently */
+::view-transition-old(.title-morph) {
+  animation: var(--duration-exit) ease-in both fade reverse;
+}
+::view-transition-new(.title-morph) {
+  animation: var(--duration-enter) ease-out var(--duration-exit) both fade;
 }
 
 .custom-cursor-pointer {
@@ -352,7 +358,52 @@ html.lenis, html.lenis body {
 ::view-transition-group(site-fab-scroll-top),
 ::view-transition-group(custom-cursor-pointer),
 ::view-transition-group(custom-cursor-trail) {
-  animation-duration: 0s !important;
+  animation: none !important;
+  z-index: 100;
+}
+::view-transition-group(custom-cursor-pointer),
+::view-transition-group(custom-cursor-trail) {
+  z-index: 300;
+}
+/* In a transition there is no page below to blend with, so these are the colors it would
+   have. On dark pages the dot still has to show on top of the trail */
+::view-transition-group(custom-cursor-pointer),
+::view-transition-group(custom-cursor-trail) {
+  mix-blend-mode: normal;
+}
+.dark::view-transition-group(custom-cursor-pointer) {
+  z-index: 301;
+  mix-blend-mode: difference;
+}
+:root:not(.dark)::view-transition-group(custom-cursor-trail) {
+  filter: invert(1);
+}
+::view-transition-old(site-navbar),
+::view-transition-old(site-footer),
+::view-transition-old(site-fab),
+::view-transition-old(site-fab-scroll-top),
+::view-transition-old(custom-cursor-pointer),
+::view-transition-old(custom-cursor-trail) {
+  display: none !important;
+}
+::view-transition-new(site-navbar),
+::view-transition-new(site-footer),
+::view-transition-new(site-fab),
+::view-transition-new(site-fab-scroll-top),
+::view-transition-new(custom-cursor-pointer),
+::view-transition-new(custom-cursor-trail) {
+  animation: none !important;
+}
+
+/* Clicks reach the page while a transition runs */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Only the parts that change animate, not the whole page */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
 }
 
 /* Reduced Motion */
