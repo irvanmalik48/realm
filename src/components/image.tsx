@@ -27,7 +27,6 @@ export function ImageComponent({
   className,
   innerClassName,
 }: ImageProps) {
-  const [isImageLoading, setIsImageLoading] = useState(true);
   const [performanceMode] = useAtom(performanceModeAtom);
   const [hovering, setHovering] = useState(false);
 
@@ -42,14 +41,7 @@ export function ImageComponent({
           height={height ?? image.height}
           placeholder="blur"
           blurDataURL={image.blurDataURL}
-          onLoad={() => setIsImageLoading(false)}
-          className={cn(
-            isImageLoading && !performanceMode ? "blur" : "remove-blur",
-            "transition-all",
-            "ease-smooth",
-            "duration-500",
-            innerClassName,
-          )}
+          className={innerClassName}
         />
       ) : (
         <Lens hovering={hovering} setHovering={setHovering}>
@@ -59,14 +51,7 @@ export function ImageComponent({
             height={height ?? image.height}
             placeholder="blur"
             blurDataURL={image.blurDataURL}
-            onLoad={() => setIsImageLoading(false)}
-            className={cn(
-              isImageLoading && !performanceMode ? "blur" : "remove-blur",
-              "transition-all",
-              "ease-smooth",
-              "duration-500",
-              innerClassName,
-            )}
+            className={innerClassName}
           />
         </Lens>
       )}
