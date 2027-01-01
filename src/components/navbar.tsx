@@ -29,7 +29,7 @@ export function Navbar() {
       className={`sticky top-0 z-998 w-full border-b ${
         performanceMode
           ? "bg-background border-border"
-          : "bg-background/80 backdrop-blur-md border-border/50"
+          : "bg-background/80 pointer-coarse:bg-background backdrop-blur-md border-border/50"
       }`}
       style={{ viewTransitionName: "site-navbar" }}
     >
