@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ComponentPropsWithoutRef } from "react";
+import { type ComponentPropsWithoutRef, ViewTransition } from "react";
 import * as prod from "react/jsx-runtime";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
@@ -289,7 +289,9 @@ export default async function Post({ params }: Props) {
             Back to blog
           </Button>
           <h1 className="text-4xl font-bold mb-4 text-center">
-            {frontmatter.title}
+            <ViewTransition name={`post-${slug}`} share="title-morph" default="none">
+              <span className="inline-block max-w-full">{frontmatter.title}</span>
+            </ViewTransition>
           </h1>
           <p className="text-muted-foreground mb-4 text-center">
             {frontmatter.description}
