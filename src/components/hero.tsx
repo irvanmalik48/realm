@@ -5,7 +5,6 @@ import {
   type StaticImport,
 } from "next/dist/shared/lib/get-img-props";
 import Image from "next/image";
-import { cn } from "@/lib/utils";
 import performanceModeAtom from "@/lib/atoms/performance-mode";
 import { useAtom } from "jotai";
 import { useState } from "react";
@@ -22,8 +21,6 @@ export interface HeroProps {
 }
 
 export function Hero({ img, profile }: HeroProps) {
-  const [isImageLoading, setIsImageLoading] = useState(true);
-  const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [hovering, setHovering] = useState(false);
   const [performanceMode] = useAtom(performanceModeAtom);
 
@@ -40,13 +37,6 @@ export function Hero({ img, profile }: HeroProps) {
             height={1080}
             placeholder="blur"
             blurDataURL={image.blurDataURL}
-            onLoad={() => setIsImageLoading(false)}
-            className={cn(
-              isImageLoading && !performanceMode ? "blur" : "remove-blur",
-              "transition-all",
-              "ease-smooth",
-              "duration-500",
-            )}
           />
         ) : (
           <Lens hovering={hovering} setHovering={setHovering}>
@@ -56,13 +46,6 @@ export function Hero({ img, profile }: HeroProps) {
               height={1080}
               placeholder="blur"
               blurDataURL={image.blurDataURL}
-              onLoad={() => setIsImageLoading(false)}
-              className={cn(
-                isImageLoading && !performanceMode ? "blur" : "remove-blur",
-                "transition-all",
-                "ease-smooth",
-                "duration-500",
-              )}
             />
           </Lens>
         )}
@@ -75,13 +58,6 @@ export function Hero({ img, profile }: HeroProps) {
           height={500}
           placeholder="blur"
           blurDataURL={profileImg.blurDataURL}
-          onLoad={() => setIsProfileLoading(false)}
-          className={cn(
-            isProfileLoading && !performanceMode ? "blur" : "remove-blur",
-            "transition-all",
-            "ease-smooth",
-            "duration-500",
-          )}
         />
       </div>
       <div className="relative w-full py-3 md:-mt-18 justify-center flex-col md:flex-row md:justify-between flex gap-3 md:gap-5 items-center">
