@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useScroll,
   useSpring,
@@ -20,6 +21,12 @@ interface TextScrollProps {
   default_velocity?: number;
   className?: string;
   textClassName?: string;
+}
+
+/** Runs on every frame for as long as it is on the page */
+function Ticker({ onFrame }: { onFrame: (delta: number) => void }) {
+  useAnimationFrame((_, delta) => onFrame(delta));
+  return null;
 }
 
 interface ParallaxProps {
@@ -88,7 +95,9 @@ const ParallaxText: React.FC<ParallaxProps> = ({
   const x = useTransform(baseX, (v) => `${wrap(-100 / repetitions, 0, v)}%`);
 
   const directionFactor = useRef<number>(1);
-  useAnimationFrame((t, delta) => {
+  const inView = useInView(containerRef, { margin: "100px 0px" });
+
+  const move = (delta: number) => {
     let moveBy = directionFactor.current * baseVelocity * (delta / 1000);
 
     if (velocityFactor.get() < 0) {
@@ -100,13 +109,14 @@ const ParallaxText: React.FC<ParallaxProps> = ({
     moveBy += directionFactor.current * moveBy * velocityFactor.get();
 
     baseX.set(baseX.get() + moveBy);
-  });
+  };
 
   return (
     <div
       className="w-full overflow-hidden whitespace-nowrap"
       ref={containerRef}
     >
+      {inView ? <Ticker onFrame={move} /> : null}
       <motion.div className={cn("inline-block", className)} style={{ x }}>
         {Array.from({ length: repetitions }).map((_, i) => (
           <span key={i} ref={i === 0 ? textRef : null}>
