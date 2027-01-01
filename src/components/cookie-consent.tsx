@@ -44,6 +44,7 @@ export function CookieConsent() {
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           aria-label="Cookie consent banner"
+          style={{ viewTransitionName: "site-consent" }}
           className={cn(
             "fixed bottom-4 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6 z-990",
             "max-w-none sm:max-w-95 w-auto sm:w-full",
