@@ -4,6 +4,7 @@ import { ClientThemeProvider as ThemeProvider } from "@wrksz/themes/client";
 import { Navbar } from "@/components/navbar";
 import Providers from "@/lib/provider/react-query";
 import { AuthProvider } from "@/lib/auth/auth-context";
+import { HistoryTransition } from "@/components/history-transition";
 import { LenisProvider } from "@/components/lenis-provider";
 import { CustomCursor } from "@/components/custom-cursor";
 import { CustomScrollbar } from "@/components/custom-scrollbar";
@@ -110,6 +111,7 @@ export default function RootLayout({
                 <AnalyticsTracker />
                 <CustomScrollbar />
                 <CustomCursor />
+                <HistoryTransition />
                 <FAB />
                 <Navbar />
                 {children}
