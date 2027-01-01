@@ -24,8 +24,6 @@ import { usePathname } from "next/navigation";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import Image from "next/image";
 import Hero from "@/assets/img/fab-hero.png";
-import performanceModeAtom from "@/lib/atoms/performance-mode";
-import { useAtom } from "jotai";
 import { useAuth } from "@/hooks/use-auth";
 import { ACCOUNT_URL } from "@/lib/accounts-url";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -48,8 +46,6 @@ const mainNavItems = [
 export function FAB() {
   const [open, setOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isImageLoading, setIsImageLoading] = useState(true);
-  const [performanceMode] = useAtom(performanceModeAtom);
   const { user, logout } = useAuth();
   const pathname = usePathname();
 
@@ -147,10 +143,6 @@ export function FAB() {
               placeholder="blur"
               alt="FAB Hero Image"
               blurDataURL={Hero.blurDataURL}
-              onLoad={() => setIsImageLoading(false)}
-              className={`${
-                isImageLoading && !performanceMode ? "blur" : "remove-blur"
-              } transition-all ease-smooth duration-500`}
             />
           </div>
 
