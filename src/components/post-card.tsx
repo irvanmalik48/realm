@@ -1,5 +1,6 @@
 import { PostCardProps } from "@/lib/types/posts";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { motion, HTMLMotionProps } from "motion/react";
 
 const MotionLink = motion.create(Link);
@@ -27,7 +28,11 @@ export function PostCard(props: MotionPostCardProps) {
       {...motionProps}
     >
       <div className="w-full flex flex-col px-4 sm:px-5 pt-3 gap-1">
-        <h3 className="w-full text-base sm:text-lg font-semibold leading-snug">{title}</h3>
+        <h3 className="w-full text-base sm:text-lg font-semibold leading-snug">
+          <ViewTransition name={`post-${props.slug}`} share="title-morph" default="none">
+            <span className="inline-block max-w-full">{title}</span>
+          </ViewTransition>
+        </h3>
         <p className="text-xs sm:text-sm text-muted-foreground">
           {createdAt === updatedAt && (
             <span>
