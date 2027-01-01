@@ -7,13 +7,13 @@ import { cursorEnabledAtom, cursorSpeedAtom, cursorHoverScaleAtom, cursorSizeAto
 const pointerStore = {
   subscribe(callback: () => void) {
     if (typeof window === "undefined") return () => {};
-    const mediaQuery = window.matchMedia("(any-pointer: fine)");
+    const mediaQuery = window.matchMedia("(any-pointer: fine) and (width >= 48rem)");
     mediaQuery.addEventListener("change", callback);
     return () => mediaQuery.removeEventListener("change", callback);
   },
   getSnapshot() {
     if (typeof window === "undefined") return false;
-    return window.matchMedia("(any-pointer: fine)").matches;
+    return window.matchMedia("(any-pointer: fine) and (width >= 48rem)").matches;
   },
   getServerSnapshot() {
     return false;
