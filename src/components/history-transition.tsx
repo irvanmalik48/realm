@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 
-const DISTANCE = 40;
+const DISTANCE = 32;
 
 function SlideIn() {
   const pathname = usePathname();
@@ -43,12 +43,13 @@ function SlideIn() {
     const page = [...document.querySelectorAll("main")].find((main) =>
       main.checkVisibility(),
     );
+    // The old page is already gone, so this one starts out visible: from nothing, it would blink
     page?.animate(
       [
-        { opacity: 0, filter: "blur(3px)", translate: `${from}px` },
-        { opacity: 1, filter: "blur(0)", translate: "0" },
+        { opacity: 0.4, translate: `${from}px` },
+        { opacity: 1, translate: "0" },
       ],
-      { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" },
     );
   }, [pathname]);
 
