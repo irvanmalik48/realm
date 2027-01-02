@@ -423,6 +423,13 @@ html.lenis, html.lenis body {
 }
 
 /* Reduced Motion */
+/* Full page loads within the site, such as leaving the not-found page */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*),
   ::view-transition-new(*),
