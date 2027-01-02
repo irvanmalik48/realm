@@ -16,6 +16,7 @@ import { SignInNotice } from "@/components/sign-in-notice";
 import { Toaster } from "@/components/ui/toaster";
 import { CookieConsent } from "@/components/cookie-consent";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
+import { SteadyTransition } from "@/components/steady-transition";
 
 import OgImage from "./opengraph-image.png";
 import Script from "next/script";
@@ -112,6 +113,7 @@ export default function RootLayout({
                 <CustomScrollbar />
                 <CustomCursor />
                 <HistoryTransition />
+                <SteadyTransition />
                 <FAB />
                 <Navbar />
                 {children}
