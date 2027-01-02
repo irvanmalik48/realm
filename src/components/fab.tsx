@@ -173,7 +173,11 @@ export function FAB() {
                   href={item.href}
                   prefetch={true}
                   transitionTypes={[item.transitionType]}
-                  onClick={() => setOpen(false)}
+                  // Closes together with the change of page. Closing on the click would
+                  // cancel its transition
+                  onClick={() => {
+                    if (pathname === item.href) setOpen(false);
+                  }}
                 >
                   <Icon className={cn("size-4", isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
                   <span>{item.label}</span>
